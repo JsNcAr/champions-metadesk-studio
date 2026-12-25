@@ -64,10 +64,11 @@ DEFAULT_ASSETS_DIR = str(Path(os.environ.get("PCPT_ASSETS_DIR", str(DATA_DIR / "
 DEFAULT_SPRITE_CACHE_DIR = str(
     Path(os.environ.get("PCPT_SPRITE_CACHE_DIR", str(Path(DEFAULT_ASSETS_DIR) / "sprites"))).resolve()
 )
-# How a cached sprite is shown: "asset" (served from assets_dir as /sprites/<file>, the default),
-# "file" (its absolute path) or "remote" (always the CDN URL). A `flet build` app's host serves its
-# own bundled assets, not the sprite cache, so it uses the CDN unless PCPT_SPRITE_SRC says otherwise.
-SPRITE_SRC = os.environ.get("PCPT_SPRITE_SRC") or ("remote" if EMBEDDED else "asset")
+# How a cached sprite is shown: "asset" (served from assets_dir as /sprites/<file>, the default
+# when running from source or --web), "file" (its absolute path on disk, the default in a
+# `flet build` app whose Flutter host reads local files directly via Image.file while serving
+# its own bundled assets), or "remote" (always the CDN URL). Override with PCPT_SPRITE_SRC.
+SPRITE_SRC = os.environ.get("PCPT_SPRITE_SRC") or ("file" if EMBEDDED else "asset")
 POKEAPI_BASE_URL = "https://pokeapi.co/api/v2"
 POKEAPI_TIMEOUT_SECONDS = 5
 

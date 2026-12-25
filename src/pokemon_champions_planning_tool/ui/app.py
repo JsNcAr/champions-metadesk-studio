@@ -92,31 +92,27 @@ def _start_catalogue_refresh(ctx: AppContext, shell: AppShell) -> None:
 
 
 def _start_sprite_prefetch(ctx: AppContext) -> None:
-    """Cache the sprites the app draws (box, tournament rosters, Mega forms) for the next
-    launch, quietly.
+    """Cache the sprites the app draws (box, tournament rosters, Mega forms, held items) to
+    disk quietly in the background.
 
-    Sprites are served from ``/sprites/`` only once they were on disk at startup, so this
-    is what makes the second launch instant. It also matters for correctness on the web
-    build, where Flet sets ``Cross-Origin-Embedder-Policy: require-corp`` and the Showdown
-    CDN sends no CORP/CORS headers, so a cross-origin sprite cannot load at all.
+    In ``asset`` mode (source / ``--web``) cached files are served from ``/sprites/`` on the
+    next launch (required on web, where ``Cross-Origin-Embedder-Policy: require-corp`` blocks
+    cross-origin Showdown sprites). In ``file`` mode (``flet build`` desktop apps) cached
+    files are loaded directly from disk via Flutter's ``Image.file`` as soon as they finish
+    downloading and on every offline launch thereafter.
     """
 
     def work() -> int:
+        from ..domain.item_sprites import ITEM_SHEET_URL
         from ..services.sprite_cache_service import sprite_cache
-        from .views.settings.store import sprite_prefetch_targets
+        from .views.settings.store import item_sprite_urls, sprite_prefetch_targets
 
         with get_session() as session:
             species = sprite_prefetch_targets(session)
-        # Showdown's item sheet: the icons of the items PokéAPI has no art for (the
-        # Champions Mega Stones…). Cached like the sprites, so the web build can show them.
-        from ..domain.item_sprites import ITEM_SHEET_URL
-
-        extra = 0
-        sheet = sprite_cache.filename_for_url(ITEM_SHEET_URL)
-        if sheet and not sprite_cache.is_cached(sheet):
-            sprite_cache.enqueue_download(ITEM_SHEET_URL, sheet)
-            extra = 1
-        return sprite_cache.prefetch(species) + extra
+            item_urls = item_sprite_urls(session)
+        # Showdown's item sheet covers items PokéAPI has no art for (Champions Mega Stones…);
+        # item_urls covers both PokéAPI item PNGs and the sheet once items are synced.
+        return sprite_cache.prefetch(species) + sprite_cache.prefetch_urls([*item_urls, ITEM_SHEET_URL])
 
     def failed(exc: BaseException) -> None:
         log.warning(f"Sprite prefetch skipped: {exc}", exc_info=exc)
@@ -261,6 +257,12 @@ def main(page: ft.Page) -> None:
     page.run_task(_prewarm_views)
 
     if STARTUP_SYNC_ENABLED:
+        # Re-warm the disk sprite cache when first-launch catalogues land, new tournament
+        # teams arrive, or the user adds Pokémon to their box.
+        ctx.bus.on(events.CATALOGS_RELOADED,
+                   lambda kind: _start_sprite_prefetch(ctx) if kind in ("champions", "items", "species") else None)
+        ctx.bus.on(events.META_SYNCED, lambda _res: _start_sprite_prefetch(ctx))
+        ctx.bus.on(events.BOX_CHANGED, lambda _payload: _start_sprite_prefetch(ctx))
         _start_catalogue_refresh(ctx, shell)
         _start_sprite_prefetch(ctx)
         _start_background_sync(ctx)

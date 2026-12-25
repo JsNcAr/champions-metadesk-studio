@@ -69,8 +69,9 @@ built app's host provides), and whether the dock shows the crimson tile.
 - It is detected by `FLET_PLATFORM`, which the Flutter host sets (`config.EMBEDDED`). It keeps its data in
   the same per-user folder as the `flet pack` builds, so switching keeps the user's data.
 - `--cli` and `--web` aren't available in it (use a run from source or a pip install).
-- Sprites come from the CDN (`PCPT_SPRITE_SRC=remote`): the host serves its own bundled assets, not the
-  sprite cache. `PCPT_SPRITE_SRC=file` shows cached sprites by file path instead, if that works on the platform.
+- Sprites are cached persistently on disk in the user's data folder and loaded by file path
+  (`PCPT_SPRITE_SRC=file`, via Flutter's `Image.file`), since the host serves its own bundled
+  assets rather than the sprite cache. Set `PCPT_SPRITE_SRC=remote` to always load from the CDN.
 - On Linux it writes a hidden `io.metadesk.champ.desktop` and the icon, unless `install.sh` made a real
   menu entry, since `flet build` provides no Linux desktop entry of its own.
 

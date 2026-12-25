@@ -62,6 +62,7 @@ RUN poetry export -f requirements.txt --output requirements.txt --without-hashes
 # Copy project source code into container working directory
 WORKDIR /app
 COPY pyproject.toml poetry.lock pokemon_champions.spec ./
+COPY packaging/ ./packaging/
 COPY src/ ./src/
 
 # Install Windows packages offline inside Wine from pre-downloaded wheels

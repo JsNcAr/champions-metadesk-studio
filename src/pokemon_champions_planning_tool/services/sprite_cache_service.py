@@ -104,11 +104,13 @@ class SpriteCacheService:
         # self-healed fallback (ani .gif) was cached on a previous launch resolve locally
         # even though that fallback's filename differs from what the primary URL implies.
         self._stem_at_start: dict[str, str] = {}
+        self._stem_local: dict[str, str] = {}
         self._executor = _DaemonThreadPoolExecutor(max_workers=2, thread_name_prefix="sprite-cache")
         atexit.register(self.shutdown)
         self._scan_existing()
         self._present_at_start = frozenset(self._known_local)
         self._stem_at_start = {Path(name).stem: name for name in self._known_local}
+        self._stem_local = dict(self._stem_at_start)
 
     def shutdown(self) -> None:
         """Immediately release executor resources and cancel queued futures."""
@@ -158,9 +160,27 @@ class SpriteCacheService:
         return name or None
 
     def is_servable(self, filename: str) -> bool:
-        """Was this file on disk before the app started, and so safe to serve locally? Never in
-        "remote" mode, where the app can't show local files (a `flet build` app by default)."""
-        return self.src_mode != "remote" and filename in self._present_at_start
+        """Can this cached file be handed to Flet right now?
+
+        - "remote": never (always uses the CDN URL).
+        - "file": whenever the completed file is on disk (Flutter's Image.file reads the
+          filesystem directly, so sprites downloaded earlier in the same session work too,
+          and deleted/cleared files are never returned).
+        - "asset": when the file was already on disk before the app started (served from
+          assets_dir as /sprites/<file>).
+        """
+        if self.src_mode == "remote":
+            return False
+        if self.src_mode == "file":
+            target = self.cache_dir / filename
+            if target.is_file() and target.stat().st_size > 0:
+                if filename not in self._known_local:
+                    with self._lock:
+                        self._known_local.add(filename)
+                        self._stem_local[Path(filename).stem] = filename
+                return True
+            return False
+        return filename in self._present_at_start
 
     def is_cached(self, filename: str) -> bool:
         """Checks whether the file is cached locally."""
@@ -213,9 +233,17 @@ class SpriteCacheService:
         if self.is_servable(filename):
             return self.get_local_src(filename)
 
-        # A previous launch's self-heal (see _try_fallback_download) may have cached this
-        # species/form under a different extension than the primary URL implies.
-        fallback = self._stem_at_start.get(Path(filename).stem) if self.src_mode != "remote" else None
+        # A previous download's self-heal (see _try_fallback_download) may have cached this
+        # species/form under a different extension (.gif) than the primary URL (.png) implies.
+        stem = Path(filename).stem
+        if self.src_mode == "file":
+            fallback = self._stem_local.get(stem)
+            if fallback is not None and not self.is_servable(fallback):
+                fallback = None
+        elif self.src_mode != "remote":
+            fallback = self._stem_at_start.get(stem)
+        else:
+            fallback = None
         if fallback is not None:
             return self.get_local_src(fallback)
 
@@ -285,6 +313,7 @@ class SpriteCacheService:
 
         with self._lock:
             self._known_local.add(filename)
+            self._stem_local[Path(filename).stem] = filename
         return True
 
     def prefetch(self, species_or_cids: Sequence[str]) -> int:
@@ -301,6 +330,29 @@ class SpriteCacheService:
             if not filename or filename in self._failed or filename in self._in_flight:
                 continue
             if not self.is_cached_or_healed(filename):
+                self.enqueue_download(url, filename)
+                count += 1
+        return count
+
+    def prefetch_urls(self, urls: Sequence[str]) -> int:
+        """Enqueues background downloads for direct image URLs (held items, item sheet).
+
+        Strips URL fragments (e.g. ``itemicons-sheet.png#553`` -> ``itemicons-sheet.png``)
+        and deduplicates filenames. Returns the number of downloads enqueued.
+        """
+        count = 0
+        seen: set[str] = set()
+        for raw in urls:
+            if not raw:
+                continue
+            url = raw.split("#", 1)[0]
+            if not url.startswith(("http://", "https://")):
+                continue
+            filename = self.filename_for_url(url)
+            if not filename or filename in seen or filename in self._failed or filename in self._in_flight:
+                continue
+            seen.add(filename)
+            if not self.is_cached(filename):
                 self.enqueue_download(url, filename)
                 count += 1
         return count
@@ -341,6 +393,9 @@ class SpriteCacheService:
             pass
         with self._lock:
             self._known_local.clear()
+            self._stem_local.clear()
+            self._present_at_start = frozenset()
+            self._stem_at_start.clear()
         return count
 
 

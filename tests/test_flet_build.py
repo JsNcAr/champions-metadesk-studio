@@ -76,11 +76,11 @@ class TestEmbeddedConfig(unittest.TestCase):
             self.assertEqual(config.DATA_DIR, expected)
             self.assertNotIn("/elsewhere", str(config.DATA_DIR), "not the host's storage folder: data stays where it was")
 
-    def test_sprites_come_from_the_cdn_in_a_built_app_unless_overridden(self):
+    def test_sprites_are_served_from_disk_in_a_built_app_unless_overridden(self):
         self._reload({"FLET_PLATFORM": "linux"})
-        self.assertEqual(config.SPRITE_SRC, "remote")
-        self._reload({"FLET_PLATFORM": "linux", "PCPT_SPRITE_SRC": "file"})
         self.assertEqual(config.SPRITE_SRC, "file")
+        self._reload({"FLET_PLATFORM": "linux", "PCPT_SPRITE_SRC": "remote"})
+        self.assertEqual(config.SPRITE_SRC, "remote")
         os.environ.pop("FLET_PLATFORM", None)
         self._reload({})
         self.assertFalse(config.EMBEDDED)
@@ -110,6 +110,34 @@ class TestSpriteSourceModes(unittest.TestCase):
         service, path = self._service("file")
         self.assertEqual(service.resolve_sprite_src(self.URL, background_download=False), str(path.resolve()))
 
+    def test_file_mode_serves_mid_session_downloads_and_drops_cleared_files(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        cache = Path(tmp.name) / "sprites"
+        service = SpriteCacheService(cache_dir=cache, assets_dir=tmp.name, src_mode="file")
+        self.addCleanup(service.shutdown)
+
+        # Before download: falls back to CDN
+        self.assertEqual(service.resolve_sprite_src(self.URL, background_download=False), self.URL)
+
+        # Mid-session download finishes atomically: served from disk immediately
+        mock_resp = MagicMock(status_code=200, content=b"\x89PNG\r\n\x1a\nfake")
+        with patch("requests.get", return_value=mock_resp):
+            self.assertTrue(service.download_sprite_sync(self.URL, "pikachu.png"))
+        expected = str((cache / "pikachu.png").resolve())
+        self.assertEqual(service.resolve_sprite_src(self.URL, background_download=False), expected)
+
+        # Self-healed .gif fallback downloaded mid-session also resolves in file mode
+        mega_url = "https://play.pokemonshowdown.com/sprites/gen5/staraptor-mega.png"
+        with patch("requests.get", side_effect=lambda u, **_k: mock_resp if "/ani/" in u else MagicMock(status_code=404, content=b"")):
+            service._download_worker(mega_url, "staraptor-mega.png")
+        self.assertEqual(service.resolve_sprite_src(mega_url, background_download=False),
+                         str((cache / "staraptor-mega.gif").resolve()))
+
+        # Clearing cache stops returning deleted paths
+        service.clear_cache()
+        self.assertEqual(service.resolve_sprite_src(self.URL, background_download=False), self.URL)
+
     def test_remote_mode_always_uses_the_cdn(self):
         service, _ = self._service("remote")
         self.assertEqual(service.resolve_sprite_src(self.URL, background_download=False), self.URL)
@@ -117,8 +145,9 @@ class TestSpriteSourceModes(unittest.TestCase):
 
 class TestRunEmbedded(unittest.TestCase):
     def test_no_client_patching_or_web_icons_but_the_linux_entry_stays(self):
-        fake_ft = MagicMock()
-        with patch.dict(sys.modules, {"flet": fake_ft}), \
+        import flet as ft
+
+        with patch.object(ft, "run") as ft_run, \
                 patch.object(app_main, "prepare_sprite_cache_dir", return_value=True), \
                 patch.object(app_main, "install_linux_desktop_entry") as entry, \
                 patch.object(app_main, "install_web_icons") as web_icons, \
@@ -129,7 +158,7 @@ class TestRunEmbedded(unittest.TestCase):
         entry.assert_called_once_with(flet_client.APP_ID)
         web_icons.assert_not_called()
         prepare.assert_not_called()
-        self.assertNotIn("view", fake_ft.run.call_args.kwargs, "the host is the window; there is no view to pick")
+        self.assertNotIn("view", ft_run.call_args.kwargs, "the host is the window; there is no view to pick")
         self.assertIn("--web", logs.output[0])
 
 

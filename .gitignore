@@ -225,9 +225,11 @@ preferences.json
 scripts/damage_fixtures/.work/
 scripts/damage_fixtures/node_modules/
 
-# Sprite cache assets
+# Sprite cache and runtime-copied web icon assets
 assets/sprites/*
 !assets/sprites/.gitkeep
+assets/favicon.png
+assets/icons/
 
 # Demo database and sprites built by scripts/make_demo_db.py
 /demo/

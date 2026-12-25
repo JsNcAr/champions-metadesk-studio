@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 import flet as ft
 
+from .....domain.pokemon_identity import stone_matches_species
 from .....infrastructure.database.models import ItemRecord
 from ....catalogs import Catalogs
 from ....components.item_icon import item_icon
@@ -137,7 +138,7 @@ class ItemPickerDialog(ft.AlertDialog):
             if item.target_species and not self._mega:
                 continue
             if item.target_species:
-                (compatible if item.target_species.lower() == self._species else incompatible).append(item)
+                (compatible if stone_matches_species(item.target_species, self._species) else incompatible).append(item)
             else:
                 others.append(item)
         return compatible, others, incompatible

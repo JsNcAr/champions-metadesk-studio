@@ -1961,6 +1961,7 @@ class TournamentRepository:
     def get_latest_regulation(self, game_platform: str | None = None) -> str:
         """The most recent regulation label based on the newest tournament event date."""
         from sqlalchemy import text as _text
+        from ...domain.formats import DEFAULT_REGULATION
 
         extra = "AND game_platform = :platform" if game_platform else ""
         params = {"platform": game_platform} if game_platform else {}
@@ -1970,7 +1971,7 @@ class TournamentRepository:
             "GROUP BY format_regulation ORDER BY MAX(event_date) DESC LIMIT 1"
         ).bindparams(**params)
         row = self.session.exec(stmt).first()
-        return str(row[0]) if row and row[0] else "Regulation M-C"
+        return str(row[0]) if row and row[0] else DEFAULT_REGULATION
 
     def list_regulations_by_date(self, game_platform: str | None = None) -> list[str]:
         """Distinct regulation labels ordered chronologically from newest event date to oldest."""

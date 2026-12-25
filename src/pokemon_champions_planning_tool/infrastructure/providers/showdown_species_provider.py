@@ -74,6 +74,16 @@ def build_species_catalog(pokedex: dict[str, Any], legal_ids: frozenset[str]) ->
         base_stats = {k: int(raw["baseStats"].get(k, 0)) for k in ("hp", "atk", "def", "spa", "spd", "spe")}
         base_species = raw.get("baseSpecies") or raw["name"]
         forme = raw.get("forme") or None
+        forme_str = str(forme) if forme else ""
+        is_mega = bool(
+            forme_str
+            and (
+                forme_str == "Mega"
+                or forme_str.startswith("Mega-")
+                or forme_str.endswith("-Mega")
+                or "-Mega-" in forme_str
+            )
+        )
         battle_only = raw.get("battleOnly")
         if isinstance(battle_only, list):
             battle_only = battle_only[0] if battle_only else None
@@ -83,7 +93,7 @@ def build_species_catalog(pokedex: dict[str, Any], legal_ids: frozenset[str]) ->
             name=str(raw["name"]),
             dex_number=int(raw.get("num", 0) or 0),
             base_species_id=showdown_id(base_species),
-            forme=str(forme) if forme else None,
+            forme=forme_str or None,
             types=tuple(str(t) for t in raw.get("types") or ()),
             base_stats=base_stats,
             abilities=abilities,
@@ -92,7 +102,7 @@ def build_species_catalog(pokedex: dict[str, Any], legal_ids: frozenset[str]) ->
             gender=str(raw["gender"]) if raw.get("gender") else None,
             required_item=str(raw["requiredItem"]) if raw.get("requiredItem") else None,
             battle_only=str(battle_only) if battle_only else None,
-            is_mega=bool(forme and str(forme).startswith("Mega")),
+            is_mega=is_mega,
             is_legal=key in legal_ids,
         ))
     return SpeciesCatalogPayload(species=tuple(species), legal_ids=legal_ids)

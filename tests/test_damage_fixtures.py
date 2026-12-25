@@ -28,8 +28,8 @@ def load_cases() -> list[dict]:
 def _side(spec: dict) -> Side:
     return Side(spikes=spec["spikes"], is_sr=spec["isSR"], is_reflect=spec["isReflect"], is_light_screen=spec["isLightScreen"], is_protected=spec["isProtected"],
                 is_seeded=spec["isSeeded"], is_nightmared=spec["isNightmared"], is_salt_cured=spec["isSaltCured"], is_charge=spec["isCharge"],
-                is_tailwind=spec["isTailwind"], is_helping_hand=spec["isHelpingHand"], is_power_trick=spec["isPowerTrick"], is_friend_guard=spec["isFriendGuard"],
-                is_aurora_veil=spec["isAuroraVeil"], is_switching=spec["isSwitching"])
+                is_fire_boost=spec.get("isFireBoost", False), is_tailwind=spec["isTailwind"], is_helping_hand=spec["isHelpingHand"],
+                is_power_trick=spec["isPowerTrick"], is_friend_guard=spec["isFriendGuard"], is_aurora_veil=spec["isAuroraVeil"], is_switching=spec["isSwitching"])
 
 
 def build(case: dict) -> tuple[CalcPokemon, CalcPokemon, CalcMove, Field]:

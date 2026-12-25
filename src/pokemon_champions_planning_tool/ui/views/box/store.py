@@ -27,6 +27,7 @@ from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.team import Team
 from ....domain.entities.team_member import TeamMember
 from ....domain.entities.pokemon_stats import PokemonStats
+from ....domain.formats import CHAMPIONS_REGULATIONS, DEFAULT_REGULATION
 from ....domain.pokemon_identity import format_display_name
 from ....domain.type_chart import bucket_profile, defensive_profile
 from ....infrastructure.csv.csv_operations import export_box_entries_to_csv
@@ -170,7 +171,7 @@ class BoxStore:
                     return TournamentRepository(s).get_latest_regulation()
             except Exception:
                 pass
-        return "Regulation M-C"
+        return DEFAULT_REGULATION
 
     def available_regulations(self) -> list[str]:
         if self._sf is not None:
@@ -180,7 +181,7 @@ class BoxStore:
                     return TournamentRepository(s).list_regulations_by_date()
             except Exception:
                 pass
-        return ["Regulation M-C", "Regulation M-B", "Regulation M-A"]
+        return list(reversed(CHAMPIONS_REGULATIONS))
 
     def get_usage_map(self, regulation: str = "latest") -> dict[str, int]:
         """Cached {canonical_id: team_count} for the specified regulation."""

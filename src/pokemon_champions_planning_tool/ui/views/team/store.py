@@ -23,7 +23,7 @@ from uuid import UUID
 from sqlmodel import Session
 
 from ....domain.formats import Format, Mechanic
-from ....domain.pokemon_identity import get_pokemon_sprite_url
+from ....domain.pokemon_identity import get_pokemon_sprite_url, stone_matches_species
 from ....domain.team_roles import RoleMember
 from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.pokemon_move import PokemonMove
@@ -562,7 +562,7 @@ class TeamStore:
         form = slot.member.selected_form or "base"
         is_currently_mega = slot.form is not None and slot.form.is_mega
         if item is not None and item.target_species and self.active_format.has(Mechanic.MEGA):
-            if item.target_species.lower() == slot.species_name.lower():
+            if stone_matches_species(item.target_species, slot.species_name):
                 form = self._mega_form_for(slot, item) or form
         elif is_currently_mega:
             form = "base"
@@ -585,14 +585,25 @@ class TeamStore:
     def _mega_form_for(slot: SlotModel, stone: ItemRecord) -> str | None:
         """Map a stone to the species' mega canonical id.
 
-        Stones record target_form as "mega" / "mega-x" / "mega-y" while slots store the
-        mega's canonical id ("charizard-mega-x"); the legacy UI compared the two directly
-        and never matched. Champions-only Z stones ("absolitez") carry target_form "mega"
-        but unlock the "-mega-z" form.
+        Stones record target_form as "mega" / "mega-x" / "mega-y" / "mega-z" while slots
+        store the mega's canonical id ("charizard-mega-x"). Multi-form species (Tatsugiri
+        Curly/Droopy/Stretchy, Meowstic Male/Female) match their form-specific Mega first.
         """
         wanted = (stone.target_form or "mega").lower()
-        if wanted == "mega" and stone.canonical_id.lower().endswith("z") and any(m.canonical_id.lower().endswith("-mega-z") for m in slot.megas):
+        if wanted == "mega" and stone.canonical_id.lower().replace("-", "").endswith("z") and any(
+            m.canonical_id.lower().endswith("-mega-z") for m in slot.megas
+        ):
             wanted = "mega-z"
+        entry_cid = (slot.entry.pokemon.canonical_id.lower() if slot.entry else "")
+        if entry_cid:
+            # Exact form-qualified Mega first: "tatsugiri" -> "tatsugiri-curly-mega",
+            # "tatsugiri-stretchy" -> "tatsugiri-stretchy-mega", "meowstic-f" -> "meowstic-f-mega".
+            default_stems = {"tatsugiri": "tatsugiri-curly", "meowstic": "meowstic-m"}
+            stem = default_stems.get(entry_cid, entry_cid)
+            exact = f"{stem}-{wanted}"
+            for mega in slot.megas:
+                if mega.canonical_id.lower() == exact:
+                    return mega.canonical_id
         for mega in slot.megas:
             cid = mega.canonical_id.lower()
             if cid.endswith(f"-{wanted}"):

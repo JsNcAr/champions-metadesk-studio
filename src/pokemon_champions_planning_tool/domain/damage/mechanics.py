@@ -9,17 +9,20 @@ from __future__ import annotations
 import math
 
 from .abilities import MOLD_BREAKER_IGNORED
-from .items import berry_resist_type, fling_power, item_boost_type, resists_knock_off
+from .items import SEED_BOOSTED_STAT, berry_resist_type, fling_power, item_boost_type, resists_knock_off
 from .jsmath import chain_mods, of16, of32, poke_round
 from .state import CalcMove, CalcPokemon, Field, FieldState, Mon, MoveState
 from .util import (
     check_air_lock,
+    check_download,
+    check_entry_boost_abilities,
     check_forecast,
     check_infiltrator,
     check_intimidate,
     check_item,
     check_multihit_boost,
     check_raw_stat_changes,
+    check_seed_boost,
     compute_final_stats,
     count_boosts,
     get_base_damage,
@@ -60,11 +63,17 @@ def calculate_champions(attacker: Mon, defender: Mon, move: MoveState, field: Fi
     check_item(defender, field.is_magic_room)
     check_raw_stat_changes(attacker, field.attacker_side.is_power_trick, field.is_wonder_room)
     check_raw_stat_changes(defender, field.defender_side.is_power_trick, field.is_wonder_room)
+    check_seed_boost(attacker, field)
+    check_seed_boost(defender, field)
+    check_entry_boost_abilities(attacker)
+    check_entry_boost_abilities(defender)
 
     compute_final_stats(attacker, defender, field, "def", "spd", "spe")
 
     check_intimidate(attacker, defender)
     check_intimidate(defender, attacker)
+    check_download(attacker, defender, field.is_wonder_room)
+    check_download(defender, attacker, field.is_wonder_room)
 
     if move.named("Meteor Beam", "Electro Shot"):
         attacker.boosts["spa"] += -1 if attacker.has_ability("Contrary") else 1
@@ -189,7 +198,7 @@ def calculate_champions(attacker: Mon, defender: Mon, move: MoveState, field: Fi
 
     if ((move.has_type("Grass") and defender.has_ability("Sap Sipper"))
             or (move.has_type("Fire") and defender.has_ability("Flash Fire"))
-            or (move.has_type("Water") and defender.has_ability("Dry Skin", "Water Absorb"))
+            or (move.has_type("Water") and defender.has_ability("Dry Skin", "Storm Drain", "Water Absorb"))
             or (move.has_type("Electric") and defender.has_ability("Lightning Rod", "Motor Drive", "Volt Absorb"))
             or (move.has_type("Ground") and not field.is_gravity and defender.has_ability("Levitate", "Eelevate"))
             or (move.flags.get("bullet") and defender.has_ability("Bulletproof"))
@@ -197,6 +206,10 @@ def calculate_champions(attacker: Mon, defender: Mon, move: MoveState, field: Fi
             or (move.priority > 0 and defender.has_ability("Queenly Majesty", "Armor Tail"))
             or (move.has_type("Ground") and defender.has_ability("Earth Eater"))):
         desc["defenderAbility"] = defender.ability
+        return result
+
+    if move.has_type("Ground") and not field.is_gravity and defender.has_item("Air Balloon"):
+        desc["defenderItem"] = defender.item
         return result
 
     if move.priority > 0 and field.has_terrain("Psychic") and is_grounded(defender, field):
@@ -227,12 +240,20 @@ def calculate_champions(attacker: Mon, defender: Mon, move: MoveState, field: Fi
 
     attack = calculate_attack(attacker, defender, move, field, desc, is_critical)
     defense = calculate_defense(attacker, defender, move, field, desc, is_critical)
+    hits_physical = move.override_defensive_stat == "def" or move.category == "Physical"
+    defense_stat = "def" if hits_physical else "spd"
 
     base_damage = calculate_base_damage(attacker, defender, base_power, attack, defense, move, field, desc, is_critical)
 
     if attacker.has_ability("Gale Wings") and move.has_type("Flying") and attacker.cur_hp() == attacker.max_hp():
         move.priority = 1
         desc["attackerAbility"] = attacker.ability
+
+    if (defender.has_item("Electric Seed", "Misty Seed", "Grassy Seed", "Psychic Seed")
+            and defender.item
+            and field.has_terrain(defender.item.split(" ", 1)[0])
+            and SEED_BOOSTED_STAT.get(defender.item) == defense_stat):
+        desc["defenderItem"] = defender.item
 
     stab_mod = get_stab_mod(attacker, move, desc)
 
@@ -356,7 +377,7 @@ def calculate_base_power(attacker: Mon, defender: Mon, move: MoveState, field: F
         bp = fling_power(attacker.item)
         desc["moveBP"] = bp
         desc["attackerItem"] = attacker.item
-    elif name in ("Eruption", "Water Spout"):
+    elif name in ("Eruption", "Dragon Energy", "Water Spout"):
         bp = max(1, math.floor((150 * attacker.cur_hp()) / attacker.max_hp()))
         desc["moveBP"] = bp
     elif name in ("Flail", "Reversal"):
@@ -366,6 +387,10 @@ def calculate_base_power(attacker: Mon, defender: Mon, move: MoveState, field: F
     elif name == "Triple Axel":
         bp = hit * 20
         desc["moveBP"] = 60 if move.hits == 2 else 120 if move.hits == 3 else 20
+    elif name == "Crush Grip":
+        bp = 100 * math.floor((defender.cur_hp() * 4096) / defender.max_hp())
+        bp = math.floor(math.floor((120 * bp + 2048 - 1) / 4096) / 100) or 1
+        desc["moveBP"] = bp
     elif name == "Hard Press":
         bp = 100 * math.floor((defender.cur_hp() * 4096) / defender.max_hp())
         bp = math.floor(math.floor((100 * bp + 2048 - 1) / 4096) / 100) or 1
@@ -426,8 +451,12 @@ def calculate_bp_mods(attacker: Mon, defender: Mon, move: MoveState, field: Fiel
     if ((attacker.has_ability("Technician") and base_power <= 60)
             or (attacker.has_ability("Mega Launcher") and move.flags.get("pulse"))
             or (attacker.has_ability("Strong Jaw") and move.flags.get("bite"))
+            or (attacker.has_ability("Steely Spirit") and move.has_type("Steel"))
             or (attacker.has_ability("Sharpness") and move.flags.get("slicing"))):
         mods.append(6144)
+        desc["attackerAbility"] = attacker.ability
+    elif attacker.has_ability("Toxic Boost") and attacker.has_status("psn", "tox") and move.category == "Physical":
+        mods.append(8192)
         desc["attackerAbility"] = attacker.ability
 
     if field.attacker_side.is_charge and move.has_type("Electric"):
@@ -444,10 +473,11 @@ def calculate_bp_mods(attacker: Mon, defender: Mon, move: MoveState, field: Fiel
         if is_defender_aura:
             desc["defenderAbility"] = defender.ability
 
-    if ((attacker.has_ability("Sheer Force") and (move.secondaries or move.named("Electro Shot")))
+    if ((attacker.has_ability("Sheer Force") and (move.secondaries or move.named("Electro Shot", "Order Up")))
             or (attacker.has_ability("Sand Force") and field.has_weather("Sand") and move.has_type("Rock", "Ground", "Steel"))
             or (attacker.has_ability("Analytic") and (turn_order != "first" or field.defender_side.is_switching == "out" or attacker.ability_on))
-            or (attacker.has_ability("Tough Claws") and move.flags.get("contact"))):
+            or (attacker.has_ability("Tough Claws") and move.flags.get("contact"))
+            or (attacker.has_ability("Punk Rock") and move.flags.get("sound"))):
         mods.append(5325)
         desc["attackerAbility"] = attacker.ability
 
@@ -476,7 +506,10 @@ def calculate_bp_mods(attacker: Mon, defender: Mon, move: MoveState, field: Fiel
         desc["attackerAbility"] = attacker.ability
         desc["alliesFainted"] = attacker.allies_fainted
 
-    if attacker.item and move.has_type(item_boost_type(attacker.item)):
+    if attacker.has_item(f"{move.type} Gem"):
+        mods.append(5325)
+        desc["attackerItem"] = attacker.item
+    elif attacker.item and move.has_type(item_boost_type(attacker.item)):
         mods.append(4915)
         desc["attackerItem"] = attacker.item
     elif (attacker.has_item("Muscle Band") and move.category == "Physical") or (attacker.has_item("Wise Glasses") and move.category == "Special"):
@@ -516,7 +549,10 @@ def calculate_attack(attacker: Mon, defender: Mon, move: MoveState, field: Field
 
 def calculate_at_mods(attacker: Mon, defender: Mon, move: MoveState, field: FieldState, desc: dict) -> list[int]:
     mods: list[int] = []
-    if attacker.has_ability("Solar Power") and field.has_weather("Sun") and move.category == "Special":
+    if attacker.has_ability("Slow Start") and attacker.ability_on:
+        mods.append(2048)
+        desc["attackerAbility"] = attacker.ability
+    elif attacker.has_ability("Solar Power") and field.has_weather("Sun") and move.category == "Special":
         mods.append(6144)
         desc["attackerAbility"] = attacker.ability
         desc["weather"] = field.weather
@@ -527,13 +563,20 @@ def calculate_at_mods(attacker: Mon, defender: Mon, move: MoveState, field: Fiel
           or (move.category == "Special" and attacker.ability_on and attacker.has_ability("Plus", "Minus"))):
         mods.append(6144)
         desc["attackerAbility"] = attacker.ability
-    elif attacker.has_ability("Flash Fire") and attacker.ability_on and move.has_type("Fire"):
+    elif field.attacker_side.is_fire_boost and move.has_type("Fire"):
         mods.append(6144)
-        desc["attackerAbility"] = "Flash Fire"
-    elif attacker.has_ability("Fire Mane") and move.has_type("Fire"):
+        desc["isFireBoost"] = True
+    elif ((attacker.has_ability("Dragon's Maw") and move.has_type("Dragon"))
+          or (attacker.has_ability("Fire Mane") and move.has_type("Fire"))):
         mods.append(6144)
         desc["attackerAbility"] = attacker.ability
+    elif attacker.has_ability("Transistor") and move.has_type("Electric"):
+        mods.append(5325)
+        desc["attackerAbility"] = attacker.ability
     elif (attacker.has_ability("Water Bubble") and move.has_type("Water")) or (attacker.has_ability("Huge Power", "Pure Power") and move.category == "Physical"):
+        mods.append(8192)
+        desc["attackerAbility"] = attacker.ability
+    elif attacker.has_ability("Stakeout") and attacker.ability_on:
         mods.append(8192)
         desc["attackerAbility"] = attacker.ability
 
@@ -549,6 +592,10 @@ def calculate_at_mods(attacker: Mon, defender: Mon, move: MoveState, field: Fiel
 
     if attacker.has_item("Light Ball") and "Pikachu" in attacker.name:
         mods.append(8192)
+        desc["attackerItem"] = attacker.item
+    elif ((attacker.has_item("Choice Band") and move.category == "Physical")
+          or (attacker.has_item("Choice Specs") and move.category == "Special")):
+        mods.append(6144)
         desc["attackerItem"] = attacker.item
 
     return mods
@@ -588,9 +635,17 @@ def calculate_df_mods(attacker: Mon, defender: Mon, move: MoveState, field: Fiel
     if defender.has_ability("Marvel Scale") and defender.status and hits_physical:
         mods.append(6144)
         desc["defenderAbility"] = defender.ability
+    elif defender.has_ability("Grass Pelt") and field.has_terrain("Grassy") and hits_physical:
+        mods.append(6144)
+        desc["defenderAbility"] = defender.ability
     elif defender.has_ability("Fur Coat") and hits_physical:
         mods.append(8192)
         desc["defenderAbility"] = defender.ability
+
+    if not hits_physical and defender.has_item("Assault Vest"):
+        mods.append(6144)
+        desc["defenderItem"] = defender.item
+
     return mods
 
 
@@ -649,7 +704,10 @@ def calculate_final_mods(attacker: Mon, defender: Mon, move: MoveState, field: F
         mods.append(2048)
         desc["defenderAbility"] = defender.ability
 
-    if defender.has_ability("Fluffy") and move.flags.get("contact") and not attacker.has_ability("Long Reach"):
+    if defender.has_ability("Fluffy", "Aura Guard") and move.flags.get("contact") and not attacker.has_ability("Long Reach"):
+        mods.append(2048)
+        desc["defenderAbility"] = defender.ability
+    elif defender.has_ability("Punk Rock") and move.flags.get("sound"):
         mods.append(2048)
         desc["defenderAbility"] = defender.ability
 

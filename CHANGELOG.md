@@ -12,6 +12,14 @@ for the headings and style.
 
 ### Added
 
+- **Regulation M-D.** Pokémon Champions v1.3.0's species, Mega Evolutions (Mega Heatran, Mega
+  Latias, Mega Latios, and Curly/Droopy/Stretchy Mega Tatsugiri), held items (`Choice Band`,
+  `Choice Specs`, `Assault Vest`, `Weakness Policy`, `Flame Orb`, `Toxic Orb`, `Adrenaline Orb`,
+  `Mirror Herb` and the four new Mega Stones), moves and damage-calculator mechanics (`Special
+  Order`, `Toxic Boost`, `Transistor`, `Dragon's Maw`, `Download`, `Slow Start`, `Storm Drain`,
+  `Dragon Energy`, `Crush Grip`, `Order Up`, and the persistent Flash Fire side boost) are now
+  supported, and **Regulation M-D** is the new default across formats, tournament sync, Box
+  usage sorting, and Calc.
 - **Install help with every release.** Each GitHub release now ends with an Installing
   section that explains the Windows and macOS first-launch warnings (the builds aren't
   code-signed yet), and lists the archives' checksums in `SHA256SUMS.txt`. The release

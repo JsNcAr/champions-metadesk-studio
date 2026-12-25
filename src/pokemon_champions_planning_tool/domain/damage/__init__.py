@@ -18,7 +18,7 @@ from .mechanics import calculate_raw
 from .result import DamageResult
 from .state import APP_TO_CALC_STAT, CALC_TO_APP_STAT, CalcMove, CalcPokemon, Field, Side
 
-PORTED_CALC_COMMIT = "2c50a89d9e369289965b1448a6f5c1b7d41520c7"
+PORTED_CALC_COMMIT = "e47f4745ce51d1c562af977101a4841cdecf9479"
 
 
 def calculate(attacker: CalcPokemon, defender: CalcPokemon, move: CalcMove, field: Field | None = None) -> DamageResult:

@@ -18,5 +18,5 @@ if (!existsSync(repo)) {
 run(`git fetch --depth 1 origin ${commit} && git checkout --quiet ${commit}`, repo);
 const calc = join(repo, "calc");
 if (!existsSync(join(calc, "node_modules"))) run("npm ci --no-audit --no-fund", calc);
-if (!existsSync(join(calc, "dist", "index.js"))) run("npm run compile", calc);
+run("npm run compile", calc);
 console.log(`damage-calc ${commit} ready at ${calc}`);

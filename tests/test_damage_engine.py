@@ -112,8 +112,10 @@ class TestMoveConstruction(unittest.TestCase):
 class TestTables(unittest.TestCase):
     def test_items_match_the_calculator(self):
         self.assertEqual(champions_items(), {i["name"] for i in DATA["items"]})
-        self.assertEqual(len(champions_items()), 148)
-        for name in ("Float Stone", "Choice Band", "Assault Vest", "Black Sludge", "Heavy-Duty Boots"):
+        self.assertGreaterEqual(len(champions_items()), 158)
+        for name in ("Choice Band", "Choice Specs", "Assault Vest", "Weakness Policy", "Flame Orb", "Toxic Orb", "Heatranite", "Latiasite", "Latiosite", "Tatsugirinite"):
+            self.assertIn(name, champions_items())
+        for name in ("Float Stone", "Black Sludge", "Heavy-Duty Boots"):
             self.assertNotIn(name, champions_items())
         self.assertTrue(set(item_boost_type(i) for i in champions_items() if item_boost_type(i)) >= {"Fire", "Fairy", "Ghost", "Normal"})
         self.assertEqual(sum(1 for i in champions_items() if berry_resist_type(i)), 18)
@@ -122,14 +124,16 @@ class TestTables(unittest.TestCase):
         self.assertEqual(canonical_item_name("kings-rock"), "King's Rock")
         self.assertEqual(canonical_item_name("Never Melt Ice"), "Never-Melt Ice")
         self.assertEqual(canonical_item_name("Mystery Thing"), "Mystery Thing")
-        self.assertEqual((fling_power("Iron Ball"), fling_power("Sitrus Berry"), fling_power("Charizardite Y"), fling_power(None)), (130, 10, 0, 0))
+        self.assertEqual((fling_power("Iron Ball"), fling_power("Assault Vest"), fling_power("Flame Orb"), fling_power("Sitrus Berry"), fling_power("Charizardite Y"), fling_power(None)), (130, 80, 30, 10, 0, 0))
         self.assertTrue(resists_knock_off("Charizardite Y", "Charizard"))
         self.assertTrue(resists_knock_off("Charizardite Y", "Charizard-Mega-Y"))
+        self.assertTrue(resists_knock_off("Tatsugirinite", "Tatsugiri-Droopy"))
+        self.assertTrue(resists_knock_off("Tatsugirinite", "Tatsugiri-Droopy-Mega"))
         self.assertFalse(resists_knock_off("Charizardite Y", "Incineroar"))
 
     def test_abilities_match_the_calculator(self):
         self.assertEqual(list(ability_names()), DATA["abilities"])
-        for name in ("Dragonize", "Eelevate", "Fire Mane", "Mega Sol", "Piercing Drill", "Spicy Spray"):
+        for name in ("Dragonize", "Eelevate", "Fire Mane", "Mega Sol", "Piercing Drill", "Special Order", "Spicy Spray", "Toxic Boost", "Transistor", "Dragon's Maw"):
             self.assertIn(name, ability_names())
         self.assertEqual(canonical_ability_name("lightning-rod"), "Lightning Rod")
         self.assertEqual(canonical_ability_name("supremeoverlord"), "Supreme Overlord")

@@ -64,6 +64,7 @@ _SHOWDOWN_TO_POKEAPI_SLUG: dict[str, str] = {
     "bigroot": "big-root", "brightpowder": "bright-powder", "fairyfeather": "fairy-feather",
     "kingsrock": "kings-rock", "lightball": "light-ball", "metalcoat": "metal-coat",
     "quickclaw": "quick-claw", "shedshell": "shed-shell", "shellbell": "shell-bell",
+    "adrenalineorb": "adrenaline-orb", "normalgem": "normal-gem",
 }
 
 
@@ -79,8 +80,8 @@ def _showdown_slug_to_pokeapi(slug: str) -> str:
 
     # 1. Berries: aspearberry -> aspear-berry
     converted = re.sub(r"([a-z])(berry)$", r"\1-\2", slug)
-    # 2. Mega Stones X/Y: charizarditex -> charizardite-x
-    converted = re.sub(r"(ite)([xy])$", r"\1-\2", converted)
+    # 2. Mega Stones X/Y/Z: charizarditex -> charizardite-x, absolitez -> absolite-z
+    converted = re.sub(r"(ite)([xyz])$", r"\1-\2", converted)
     # 3. Z-Crystals: absoliniumz -> absolinium-z
     converted = re.sub(r"([a-z]+ium)(z)$", r"\1-\2", converted)
     return converted

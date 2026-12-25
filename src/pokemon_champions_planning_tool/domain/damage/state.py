@@ -202,6 +202,7 @@ class Side:
     is_nightmared: bool = False
     is_salt_cured: bool = False
     is_charge: bool = False
+    is_fire_boost: bool = False
     is_tailwind: bool = False
     is_helping_hand: bool = False
     is_power_trick: bool = False
@@ -355,6 +356,7 @@ class SideState:
     is_nightmared: bool = False
     is_salt_cured: bool = False
     is_charge: bool = False
+    is_fire_boost: bool = False
     is_tailwind: bool = False
     is_helping_hand: bool = False
     is_power_trick: bool = False

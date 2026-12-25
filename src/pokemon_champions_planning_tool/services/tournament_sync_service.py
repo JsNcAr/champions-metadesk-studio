@@ -33,9 +33,11 @@ from ..config import (
     STARTUP_SYNC_MIN_INTERVAL_HOURS,
 )
 from ..domain.event_tier import classify_event_tier
-from ..domain.pokemon_identity import base_canonical_id, format_api_name, normalize_format_regulation
 from ..domain.pokemon_identity import (
-    REGULATION_MC_SPECIES,
+    base_canonical_id,
+    format_api_name,
+    infer_roster_regulation,
+    normalize_format_regulation,
 )
 from ..infrastructure.database.models import (
     TournamentRecord,
@@ -385,14 +387,18 @@ def _sync_limitless(
             entries.append((team_record, members))
 
         teams_added += repo.save_teams(entries)
-        if any(
-            (m.base_canonical_id in REGULATION_MC_SPECIES or m.canonical_id in REGULATION_MC_SPECIES)
-            for _, members in entries
-            for m in members
-        ):
-            tourney = repo.get_tournament(t_id)
-            if tourney and tourney.format_regulation != "Regulation M-C":
-                tourney.format_regulation = "Regulation M-C"
+        tourney = repo.get_tournament(t_id)
+        if tourney is not None:
+            roster_species = [
+                s
+                for _, members in entries
+                for m in members
+                for s in (m.canonical_id, m.base_canonical_id)
+                if s
+            ]
+            promoted = infer_roster_regulation(tourney.format_regulation, tourney.name, roster_species)
+            if promoted and promoted != tourney.format_regulation:
+                tourney.format_regulation = promoted
                 repo.upsert_tournament(tourney)
         _report(on_progress, "standings", f"Saved standings {index} of {len(standings_batch)}", done=index, total=len(standings_batch), teams=teams_added)
 

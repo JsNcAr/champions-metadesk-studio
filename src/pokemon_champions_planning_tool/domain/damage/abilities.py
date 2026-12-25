@@ -11,13 +11,13 @@ _NON_ALNUM = re.compile(r"[^a-z0-9]")
 
 # Abilities Mold Breaker ignores (the reference's list, verbatim).
 MOLD_BREAKER_IGNORED: tuple[str, ...] = (
-    "Armor Tail", "Aroma Veil", "Battle Armor", "Big Pecks", "Bulletproof", "Clear Body", "Contrary", "Damp", "Disguise", "Dry Skin",
-    "Earth Eater", "Eelevate", "Filter", "Flash Fire", "Flower Veil", "Fluffy", "Friend Guard", "Fur Coat", "Heatproof", "Heavy Metal",
-    "Hyper Cutter", "Illuminate", "Immunity", "Inner Focus", "Insomnia", "Keen Eye", "Leaf Guard", "Levitate", "Light Metal",
-    "Lightning Rod", "Limber", "Magic Bounce", "Magma Armor", "Marvel Scale", "Mirror Armor", "Motor Drive", "Multiscale", "Oblivious",
-    "Overcoat", "Own Tempo", "Purifying Salt", "Queenly Majesty", "Sand Veil", "Sap Sipper", "Shell Armor", "Shield Dust", "Snow Cloak",
-    "Solid Rock", "Soundproof", "Sticky Hold", "Storm Drain", "Sturdy", "Sweet Veil", "Tangled Feet", "Telepathy", "Thick Fat", "Unaware",
-    "Vital Spirit", "Volt Absorb", "Water Absorb", "Water Bubble", "Water Veil", "White Smoke",
+    "Aura Guard", "Armor Tail", "Aroma Veil", "Battle Armor", "Big Pecks", "Bulletproof", "Clear Body", "Contrary", "Damp", "Disguise", "Dry Skin",
+    "Earth Eater", "Eelevate", "Filter", "Flash Fire", "Flower Veil", "Fluffy", "Friend Guard", "Fur Coat", "Grass Pelt", "Guard Dog",
+    "Heatproof", "Heavy Metal", "Hyper Cutter", "Illuminate", "Immunity", "Inner Focus", "Insomnia", "Keen Eye", "Leaf Guard", "Levitate",
+    "Light Metal", "Lightning Rod", "Limber", "Magic Bounce", "Magma Armor", "Marvel Scale", "Mirror Armor", "Motor Drive", "Multiscale",
+    "Oblivious", "Overcoat", "Own Tempo", "Punk Rock", "Purifying Salt", "Queenly Majesty", "Sand Veil", "Sap Sipper", "Shell Armor",
+    "Shield Dust", "Snow Cloak", "Solid Rock", "Soundproof", "Sticky Hold", "Storm Drain", "Sturdy", "Sweet Veil", "Tangled Feet", "Telepathy",
+    "Thermal Exchange", "Thick Fat", "Unaware", "Vital Spirit", "Volt Absorb", "Water Absorb", "Water Bubble", "Water Veil", "White Smoke",
 )
 
 INTIMIDATE_BLOCKERS: tuple[str, ...] = ("Clear Body", "White Smoke", "Hyper Cutter", "Full Metal Body", "Inner Focus", "Own Tempo", "Oblivious", "Scrappy")

@@ -1,5 +1,5 @@
 {
- "calc_commit": "2c50a89d9e369289965b1448a6f5c1b7d41520c7",
+ "calc_commit": "e47f4745ce51d1c562af977101a4841cdecf9479",
  "items": [
   {
    "name": "Abomasite",
@@ -14,6 +14,15 @@
    }
   },
   {
+   "name": "Absolite Z",
+   "megaStone": {
+    "Absol": "Absol-Mega-Z"
+   }
+  },
+  {
+   "name": "Adrenaline Orb"
+  },
+  {
    "name": "Aerodactylite",
    "megaStone": {
     "Aerodactyl": "Aerodactyl-Mega"
@@ -24,6 +33,9 @@
    "megaStone": {
     "Aggron": "Aggron-Mega"
    }
+  },
+  {
+   "name": "Air Balloon"
   },
   {
    "name": "Alakazite",
@@ -47,6 +59,9 @@
    "name": "Aspear Berry"
   },
   {
+   "name": "Assault Vest"
+  },
+  {
    "name": "Audinite",
    "megaStone": {
     "Audino": "Audino-Mega"
@@ -68,6 +83,12 @@
    }
   },
   {
+   "name": "Baxcalibrite",
+   "megaStone": {
+    "Baxcalibur": "Baxcalibur-Mega"
+   }
+  },
+  {
    "name": "Beedrillite",
    "megaStone": {
     "Beedrill": "Beedrill-Mega"
@@ -75,6 +96,9 @@
   },
   {
    "name": "Big Root"
+  },
+  {
+   "name": "Binding Band"
   },
   {
    "name": "Black Belt"
@@ -149,7 +173,13 @@
    }
   },
   {
+   "name": "Choice Band"
+  },
+  {
    "name": "Choice Scarf"
+  },
+  {
+   "name": "Choice Specs"
   },
   {
    "name": "Chople Berry"
@@ -209,6 +239,12 @@
    }
   },
   {
+   "name": "Eject Button"
+  },
+  {
+   "name": "Electric Seed"
+  },
+  {
    "name": "Emboarite",
    "megaStone": {
     "Emboar": "Emboar-Mega"
@@ -237,6 +273,9 @@
    "megaStone": {
     "Feraligatr": "Feraligatr-Mega"
    }
+  },
+  {
+   "name": "Flame Orb"
   },
   {
    "name": "Floettite",
@@ -269,6 +308,12 @@
    }
   },
   {
+   "name": "Garchompite Z",
+   "megaStone": {
+    "Garchomp": "Garchomp-Mega-Z"
+   }
+  },
+  {
    "name": "Gardevoirite",
    "megaStone": {
     "Gardevoir": "Gardevoir-Mega"
@@ -293,10 +338,19 @@
    }
   },
   {
+   "name": "Golisopite",
+   "megaStone": {
+    "Golisopod": "Golisopod-Mega"
+   }
+  },
+  {
    "name": "Golurkite",
    "megaStone": {
     "Golurk": "Golurk-Mega"
    }
+  },
+  {
+   "name": "Grassy Seed"
   },
   {
    "name": "Greninjite",
@@ -324,6 +378,12 @@
   },
   {
    "name": "Heat Rock"
+  },
+  {
+   "name": "Heatranite",
+   "megaStone": {
+    "Heatran": "Heatran-Mega"
+   }
   },
   {
    "name": "Heracronite",
@@ -359,6 +419,21 @@
    "name": "King's Rock"
   },
   {
+   "name": "Latiasite",
+   "megaStone": {
+    "Latias": "Latias-Mega"
+   }
+  },
+  {
+   "name": "Latiosite",
+   "megaStone": {
+    "Latios": "Latios-Mega"
+   }
+  },
+  {
+   "name": "Leek"
+  },
+  {
    "name": "Leftovers"
   },
   {
@@ -383,6 +458,12 @@
    "name": "Lucarionite",
    "megaStone": {
     "Lucario": "Lucario-Mega"
+   }
+  },
+  {
+   "name": "Lucarionite Z",
+   "megaStone": {
+    "Lucario": "Lucario-Mega-Z"
    }
   },
   {
@@ -447,6 +528,12 @@
    "name": "Miracle Seed"
   },
   {
+   "name": "Mirror Herb"
+  },
+  {
+   "name": "Misty Seed"
+  },
+  {
    "name": "Muscle Band"
   },
   {
@@ -454,6 +541,9 @@
   },
   {
    "name": "Never-Melt Ice"
+  },
+  {
+   "name": "Normal Gem"
   },
   {
    "name": "Occa Berry"
@@ -489,6 +579,9 @@
    "name": "Poison Barb"
   },
   {
+   "name": "Psychic Seed"
+  },
+  {
    "name": "Pyroarite",
    "megaStone": {
     "Pyroar": "Pyroar-Mega"
@@ -513,7 +606,13 @@
    "name": "Rawst Berry"
   },
   {
+   "name": "Red Card"
+  },
+  {
    "name": "Rindo Berry"
+  },
+  {
+   "name": "Rocky Helmet"
   },
   {
    "name": "Roseli Berry"
@@ -522,6 +621,12 @@
    "name": "Sablenite",
    "megaStone": {
     "Sableye": "Sableye-Mega"
+   }
+  },
+  {
+   "name": "Salamencite",
+   "megaStone": {
+    "Salamence": "Salamence-Mega"
    }
   },
   {
@@ -633,6 +738,20 @@
    "name": "Tanga Berry"
   },
   {
+   "name": "Tatsugirinite",
+   "megaStone": {
+    "Tatsugiri": "Tatsugiri-Curly-Mega",
+    "Tatsugiri-Droopy": "Tatsugiri-Droopy-Mega",
+    "Tatsugiri-Stretchy": "Tatsugiri-Stretchy-Mega"
+   }
+  },
+  {
+   "name": "Terrain Extender"
+  },
+  {
+   "name": "Toxic Orb"
+  },
+  {
    "name": "Twisted Spoon"
   },
   {
@@ -657,6 +776,9 @@
    "name": "Wacan Berry"
   },
   {
+   "name": "Weakness Policy"
+  },
+  {
    "name": "White Herb"
   },
   {
@@ -673,206 +795,237 @@
   }
  ],
  "abilities": [
-  "Adaptability",
-  "Aerilate",
-  "Aftermath",
-  "Analytic",
-  "Anger Point",
-  "Anticipation",
-  "Armor Tail",
-  "Aroma Veil",
   "Battle Armor",
-  "Berserk",
-  "Big Pecks",
   "Blaze",
-  "Bulletproof",
-  "Cheek Pouch",
   "Chlorophyll",
   "Clear Body",
   "Cloud Nine",
-  "Competitive",
+  "Color Change",
   "Compound Eyes",
-  "Contrary",
-  "Corrosion",
-  "Cud Chew",
-  "Curious Medicine",
-  "Cursed Body",
   "Cute Charm",
-  "Damp",
-  "Defiant",
-  "Disguise",
-  "Dragonize",
   "Drizzle",
+  "Damp",
   "Drought",
-  "Dry Skin",
   "Early Bird",
-  "Earth Eater",
-  "Eelevate",
   "Effect Spore",
-  "Electric Surge",
-  "Electromorphosis",
-  "Fairy Aura",
-  "Filter",
-  "Fire Mane",
   "Flame Body",
   "Flash Fire",
-  "Flower Veil",
-  "Fluffy",
   "Forecast",
-  "Forewarn",
-  "Friend Guard",
-  "Frisk",
-  "Fur Coat",
-  "Gale Wings",
-  "Gluttony",
-  "Good as Gold",
-  "Gooey",
   "Guts",
-  "Harvest",
-  "Healer",
-  "Heatproof",
-  "Heavy Metal",
-  "Hospitality",
   "Huge Power",
-  "Hunger Switch",
   "Hustle",
-  "Hydration",
   "Hyper Cutter",
-  "Ice Body",
   "Illuminate",
-  "Illusion",
   "Immunity",
-  "Imposter",
-  "Infiltrator",
-  "Innards Out",
   "Inner Focus",
   "Insomnia",
   "Intimidate",
-  "Iron Fist",
-  "Justified",
   "Keen Eye",
-  "Klutz",
-  "Leaf Guard",
   "Levitate",
-  "Light Metal",
   "Lightning Rod",
   "Limber",
-  "Liquid Voice",
-  "Long Reach",
-  "Magic Bounce",
-  "Magic Guard",
-  "Magician",
+  "Liquid Ooze",
   "Magma Armor",
   "Marvel Scale",
-  "Mega Launcher",
-  "Mega Sol",
-  "Merciless",
-  "Mimicry",
   "Minus",
-  "Mirror Armor",
-  "Mold Breaker",
-  "Moody",
-  "Motor Drive",
-  "Moxie",
-  "Multiscale",
-  "Mummy",
   "Natural Cure",
-  "No Guard",
   "Oblivious",
-  "Opportunist",
-  "Overcoat",
   "Overgrow",
   "Own Tempo",
-  "Parental Bond",
-  "Pickpocket",
   "Pickup",
-  "Piercing Drill",
-  "Pixilate",
   "Plus",
-  "Poison Heal",
   "Poison Point",
-  "Poison Touch",
-  "Prankster",
   "Pressure",
-  "Protean",
   "Pure Power",
-  "Purifying Salt",
-  "Queenly Majesty",
-  "Quick Draw",
-  "Quick Feet",
   "Rain Dish",
-  "Receiver",
-  "Reckless",
-  "Refrigerate",
-  "Regenerator",
-  "Ripen",
-  "Rivalry",
   "Rock Head",
   "Rough Skin",
-  "Sand Force",
-  "Sand Rush",
-  "Sand Spit",
+  "Run Away",
   "Sand Stream",
   "Sand Veil",
-  "Sap Sipper",
-  "Scrappy",
-  "Screen Cleaner",
   "Shadow Tag",
-  "Sharpness",
   "Shed Skin",
-  "Sheer Force",
   "Shell Armor",
   "Shield Dust",
+  "Soundproof",
+  "Speed Boost",
+  "Static",
+  "Stench",
+  "Sticky Hold",
+  "Sturdy",
+  "Suction Cups",
+  "Swarm",
+  "Swift Swim",
+  "Synchronize",
+  "Thick Fat",
+  "Torrent",
+  "Trace",
+  "Vital Spirit",
+  "Volt Absorb",
+  "Water Absorb",
+  "Water Veil",
+  "White Smoke",
+  "Adaptability",
+  "Aftermath",
+  "Anger Point",
+  "Anticipation",
+  "Download",
+  "Dry Skin",
+  "Filter",
+  "Forewarn",
+  "Frisk",
+  "Gluttony",
+  "Heatproof",
+  "Hydration",
+  "Ice Body",
+  "Iron Fist",
+  "Klutz",
+  "Leaf Guard",
+  "Magic Guard",
+  "Mold Breaker",
+  "Motor Drive",
+  "Mountaineer",
+  "No Guard",
+  "Persistent",
+  "Poison Heal",
+  "Quick Feet",
+  "Rebound",
+  "Reckless",
+  "Rivalry",
+  "Scrappy",
   "Skill Link",
-  "Slush Rush",
+  "Slow Start",
   "Sniper",
   "Snow Cloak",
   "Snow Warning",
   "Solar Power",
   "Solid Rock",
-  "Soundproof",
-  "Speed Boost",
-  "Spicy Spray",
   "Stall",
-  "Stalwart",
-  "Stamina",
-  "Stance Change",
-  "Static",
   "Steadfast",
-  "Stench",
-  "Sticky Hold",
-  "Strong Jaw",
-  "Sturdy",
-  "Suction Cups",
+  "Storm Drain",
   "Super Luck",
-  "Supersweet Syrup",
-  "Supreme Overlord",
-  "Surge Surfer",
-  "Swarm",
-  "Sweet Veil",
-  "Swift Swim",
-  "Symbiosis",
-  "Synchronize",
   "Tangled Feet",
   "Technician",
-  "Telepathy",
-  "Thick Fat",
-  "Torrent",
-  "Tough Claws",
-  "Toxic Debris",
-  "Trace",
   "Unaware",
   "Unburden",
+  "Analytic",
+  "Big Pecks",
+  "Contrary",
+  "Cursed Body",
+  "Defiant",
+  "Friend Guard",
+  "Harvest",
+  "Healer",
+  "Heavy Metal",
+  "Illusion",
+  "Imposter",
+  "Infiltrator",
+  "Light Metal",
+  "Justified",
+  "Magic Bounce",
+  "Moody",
+  "Moxie",
+  "Multiscale",
+  "Mummy",
+  "Overcoat",
+  "Pickpocket",
+  "Poison Touch",
+  "Prankster",
+  "Rattled",
+  "Regenerator",
+  "Sand Force",
+  "Sand Rush",
+  "Sap Sipper",
+  "Sheer Force",
+  "Telepathy",
+  "Toxic Boost",
   "Unnerve",
-  "Unseen Fist",
-  "Vital Spirit",
-  "Volt Absorb",
-  "Wandering Spirit",
-  "Water Absorb",
-  "Water Bubble",
   "Weak Armor",
-  "White Smoke",
-  "Zero to Hero"
+  "Aerilate",
+  "Aroma Veil",
+  "Bulletproof",
+  "Cheek Pouch",
+  "Competitive",
+  "Fairy Aura",
+  "Flower Veil",
+  "Fur Coat",
+  "Gale Wings",
+  "Gooey",
+  "Grass Pelt",
+  "Magician",
+  "Mega Launcher",
+  "Parental Bond",
+  "Pixilate",
+  "Protean",
+  "Refrigerate",
+  "Stance Change",
+  "Strong Jaw",
+  "Sweet Veil",
+  "Symbiosis",
+  "Tough Claws",
+  "Battle Bond",
+  "Berserk",
+  "Corrosion",
+  "Disguise",
+  "Electric Surge",
+  "Emergency Exit",
+  "Fluffy",
+  "Grassy Surge",
+  "Innards Out",
+  "Liquid Voice",
+  "Long Reach",
+  "Merciless",
+  "Psychic Surge",
+  "Queenly Majesty",
+  "Receiver",
+  "Slush Rush",
+  "Stamina",
+  "Stakeout",
+  "Surge Surfer",
+  "Water Bubble",
+  "Water Compaction",
+  "Curious Medicine",
+  "Dragon's Maw",
+  "Hunger Switch",
+  "Libero",
+  "Mimicry",
+  "Mirror Armor",
+  "Punk Rock",
+  "Quick Draw",
+  "Ripen",
+  "Sand Spit",
+  "Screen Cleaner",
+  "Stalwart",
+  "Steely Spirit",
+  "Transistor",
+  "Unseen Fist",
+  "Wandering Spirit",
+  "Armor Tail",
+  "Commander",
+  "Costar",
+  "Cud Chew",
+  "Earth Eater",
+  "Electromorphosis",
+  "Good as Gold",
+  "Guard Dog",
+  "Hospitality",
+  "Opportunist",
+  "Purifying Salt",
+  "Seed Sower",
+  "Sharpness",
+  "Supersweet Syrup",
+  "Supreme Overlord",
+  "Thermal Exchange",
+  "Toxic Debris",
+  "Zero to Hero",
+  "Aura Guard",
+  "Dragonize",
+  "Eelevate",
+  "Fire Mane",
+  "Mega Sol",
+  "Piercing Drill",
+  "Special Order",
+  "Spicy Spray"
  ],
  "mega_stones": {
   "Abomasite": {

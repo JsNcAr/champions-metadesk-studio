@@ -182,8 +182,7 @@ def get_end_of_turn(attacker: Mon, defender: Mon, move: MoveState, field: FieldS
         texts.append("Bad Dreams")
 
     if not defender.has_ability("Magic Guard") and move.name in TRAPPING:
-        # gen 0 takes the pre-gen-6 divisors in the reference (gen.num > 5 is false)
-        damage -= math.floor(max_hp / (8 if attacker.has_item("Binding Band") else 16))
+        damage -= math.floor(max_hp / (6 if attacker.has_item("Binding Band") else 8))
         texts.append("trapping damage")
     if field.defender_side.is_salt_cured and not defender.has_ability("Magic Guard"):
         damage -= math.floor(max_hp / (8 if defender.has_type("Water", "Steel") else 16))

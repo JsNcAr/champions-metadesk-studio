@@ -84,7 +84,7 @@ from sqlalchemy import text
 _DB_INITIALIZED: set[str] = set()
 
 
-CURRENT_SCHEMA_VERSION = 12   # 12: teams.format_id
+CURRENT_SCHEMA_VERSION = 13   # 13: Regulation M-D non-demoting tournament regulation remediation
 
 
 def initialize_database(database_filename: str = DEFAULT_DATABASE_FILENAME):
@@ -422,13 +422,18 @@ def _remediate_tournament_regulations(conn) -> None:
     """Remediate misclassified tournament regulations in the tournaments table.
 
     Corrects tournaments where:
-    1. The tournament title explicitly indicates a Champions regulation (e.g. M-C, M-B, Reg MC, etc.)
+    1. The tournament title explicitly indicates a Champions regulation (e.g. M-D, M-C, M-B, Reg MC)
        that disagrees with the stored format_regulation.
-    2. Tournaments on or after 2026-09-09 whose rosters contain species exclusive to Regulation M-C
-       (e.g., Golisopod, Sirfetch'd, Toxtricity Low-Key, Wigglytuff, Grapploct, etc.).
+    2. Tournaments on or after 2026-12-01 whose rosters contain species exclusive to Regulation M-D
+       (e.g., Heatran, Latios, Dondozo, Tatsugiri, Porygon-Z) — promoted without demoting newer labels.
+    3. Tournaments on or after 2026-09-09 whose rosters contain species introduced in Regulation M-C
+       (e.g., Golisopod, Sirfetch'd, Rillaboom, Indeedee) — promoted only from older/CUSTOM labels,
+       never demoting Regulation M-D tournaments.
     """
     from pokemon_champions_planning_tool.domain.pokemon_identity import (
+        CHAMPIONS_REGULATION_RANK,
         REGULATION_MC_SPECIES,
+        REGULATION_MD_SPECIES,
         _CHAMPIONS_REG_RE,
     )
 
@@ -453,30 +458,36 @@ def _remediate_tournament_regulations(conn) -> None:
                 if expected_fmt != stored_fmt:
                     corrections[tid] = expected_fmt
 
-    # Check for Champions tournaments on or after 2026-09-09 with Regulation M-C species in their rosters
-    try:
-        mc_candidates = [
-            tid for tid, name, dt, stored_fmt, gp in rows
-            if gp != "Scarlet & Violet"
-            and stored_fmt != "Regulation M-C"
-            and tid not in corrections
-            and str(dt) >= "2026-09-09"
-            and not (name and _CHAMPIONS_REG_RE.search(name))
-        ]
-        if mc_candidates:
-            quoted_mc = ", ".join(f"'{s}'" for s in REGULATION_MC_SPECIES)
-            q_stmt = f"""
-                SELECT DISTINCT tt.tournament_id
-                FROM tournament_teams tt
-                JOIN tournament_team_members m ON tt.tournament_team_id = m.tournament_team_id
-                WHERE (m.canonical_id IN ({quoted_mc}) OR m.base_canonical_id IN ({quoted_mc}))
-            """
-            roster_mc_tids = {row[0] for row in conn.execute(text(q_stmt)).fetchall()}
-            for tid in mc_candidates:
-                if tid in roster_mc_tids:
-                    corrections[tid] = "Regulation M-C"
-    except Exception:
-        pass
+    # Promote Champions tournaments (without explicit regulation in title) from roster species,
+    # checking Regulation M-D first and never demoting a higher regulation rank.
+    for target_reg, min_date, species_set in (
+        ("Regulation M-D", "2026-12-01", REGULATION_MD_SPECIES),
+        ("Regulation M-C", "2026-09-09", REGULATION_MC_SPECIES),
+    ):
+        target_rank = CHAMPIONS_REGULATION_RANK[target_reg]
+        try:
+            candidates = [
+                tid for tid, name, dt, stored_fmt, gp in rows
+                if gp != "Scarlet & Violet"
+                and tid not in corrections
+                and CHAMPIONS_REGULATION_RANK.get((stored_fmt or "").strip(), 0) < target_rank
+                and str(dt) >= min_date
+                and not (name and _CHAMPIONS_REG_RE.search(name))
+            ]
+            if candidates:
+                quoted = ", ".join(f"'{s}'" for s in species_set)
+                q_stmt = f"""
+                    SELECT DISTINCT tt.tournament_id
+                    FROM tournament_teams tt
+                    JOIN tournament_team_members m ON tt.tournament_team_id = m.tournament_team_id
+                    WHERE (m.canonical_id IN ({quoted}) OR m.base_canonical_id IN ({quoted}))
+                """
+                matched_tids = {row[0] for row in conn.execute(text(q_stmt)).fetchall()}
+                for tid in candidates:
+                    if tid in matched_tids:
+                        corrections[tid] = target_reg
+        except Exception:
+            pass
 
     if not corrections:
         return

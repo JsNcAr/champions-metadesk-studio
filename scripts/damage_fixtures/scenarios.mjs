@@ -357,9 +357,10 @@ function attackDefense() {
   add(c, "plus_on", {attacker: mon("Raichu", {ability: "Plus", abilityOn: true}), defender: mon("Pelipper"), move: {name: "Thunderbolt"}});
   add(c, "plus_off", {attacker: mon("Raichu", {ability: "Plus"}), defender: mon("Pelipper"), move: {name: "Thunderbolt"}});
   add(c, "minus_on_physical_no_boost", {attacker: mon("Raichu", {ability: "Minus", abilityOn: true}), defender: mon("Pelipper"), move: {name: "Volt Tackle"}});
-  add(c, "flash_fire_on", {attacker: mon("Chandelure", {ability: "Flash Fire", abilityOn: true}), defender: mon("Meganium"), move: {name: "Flamethrower"}});
+  add(c, "flash_fire_on", {attacker: mon("Chandelure", {ability: "Flash Fire"}), defender: mon("Meganium"), move: {name: "Flamethrower"}, field: {attackerSide: {isFireBoost: true}}});
+  add(c, "flash_fire_mega_heatran", {attacker: mon("Heatran-Mega", {ability: "Water Compaction", item: "Heatranite"}), defender: mon("Meganium"), move: {name: "Magma Storm"}, field: {attackerSide: {isFireBoost: true}}});
   add(c, "flash_fire_off", {attacker: mon("Chandelure", {ability: "Flash Fire"}), defender: mon("Meganium"), move: {name: "Flamethrower"}});
-  add(c, "flash_fire_on_non_fire", {attacker: mon("Chandelure", {ability: "Flash Fire", abilityOn: true}), defender: mon("Meganium"), move: {name: "Shadow Ball"}});
+  add(c, "flash_fire_on_non_fire", {attacker: mon("Chandelure", {ability: "Flash Fire"}), defender: mon("Meganium"), move: {name: "Shadow Ball"}, field: {attackerSide: {isFireBoost: true}}});
   add(c, "fire_mane", {attacker: mon("Arcanine", {ability: "Fire Mane"}), defender: mon("Meganium"), move: {name: "Flare Blitz"}});
   add(c, "fire_mane_special", {attacker: mon("Arcanine", {ability: "Fire Mane"}), defender: mon("Meganium"), move: {name: "Flamethrower"}});
   add(c, "water_bubble_attacker", {attacker: mon("Araquanid", {ability: "Water Bubble"}), defender: mon("Charizard"), move: {name: "Liquidation"}});
@@ -748,10 +749,41 @@ function randomSweep() {
   }
 }
 
+// ---------------------------------------------------------------- regulation M-D
+function regulationMD() {
+  const c = "reg_md";
+  add(c, "mega_heatran_magma_storm", {attacker: mon("Heatran-Mega", {nature: "Modest", points: P.spec, item: "Heatranite"}), defender: mon("Incineroar", {item: "Assault Vest", points: P.sbulk}), move: {name: "Magma Storm"}});
+  add(c, "mega_tatsugiri_special_order", {attacker: mon("Tatsugiri-Curly-Mega", {nature: "Timid", points: P.spec, item: "Tatsugirinite"}), defender: mon("Dondozo", {points: P.sbulk}), move: {name: "Draco Meteor"}});
+  add(c, "mega_tatsugiri_droopy_special_order", {attacker: mon("Tatsugiri-Droopy-Mega", {nature: "Modest", points: P.spec, item: "Tatsugirinite"}), defender: mon("Heatran"), move: {name: "Muddy Water"}, field: DOUBLES});
+  add(c, "mega_latios_luster_purge", {attacker: mon("Latios-Mega", {nature: "Timid", points: P.spec, item: "Latiasite"}), defender: mon("Cobalion"), move: {name: "Luster Purge"}});
+  add(c, "mega_latias_mist_ball", {attacker: mon("Latias-Mega", {nature: "Timid", points: P.spec, item: "Latiasite"}), defender: mon("Terrakion"), move: {name: "Mist Ball"}});
+  add(c, "choice_band_physical", {attacker: mon("Terrakion", {nature: "Jolly", points: P.phys, item: "Choice Band"}), defender: mon("Incineroar"), move: {name: "Close Combat"}});
+  add(c, "choice_band_special_no_boost", {attacker: mon("Latios", {item: "Choice Band"}), defender: mon("Incineroar"), move: {name: "Draco Meteor"}});
+  add(c, "choice_specs_special", {attacker: mon("Porygon-Z", {nature: "Modest", points: P.spec, ability: "Adaptability", item: "Choice Specs"}), defender: mon("Incineroar"), move: {name: "Tri Attack"}});
+  add(c, "download_spa_boost", {attacker: mon("Porygon-Z", {ability: "Download", points: P.spec}), defender: mon("Kingambit"), move: {name: "Tri Attack"}});
+  add(c, "download_atk_boost", {attacker: mon("Porygon-Z", {ability: "Download", points: P.phys}), defender: mon("Gardevoir"), move: {name: "Double-Edge"}});
+  add(c, "download_ignores_wonder_room", {attacker: mon("Porygon-Z", {ability: "Download", points: P.spec}), defender: mon("Kingambit"), move: {name: "Tri Attack"}, field: {isWonderRoom: true}});
+  add(c, "assault_vest_special", {attacker: mon("Latios", {points: P.spec}), defender: mon("Incineroar", {item: "Assault Vest"}), move: {name: "Draco Meteor"}});
+  add(c, "assault_vest_psyshock_no_boost", {attacker: mon("Latios", {points: P.spec}), defender: mon("Incineroar", {item: "Assault Vest"}), move: {name: "Psyshock"}});
+  add(c, "toxic_boost_physical", {attacker: mon("Zangoose", {ability: "Toxic Boost", status: "tox", item: "Toxic Orb", points: P.phys}), defender: mon("Incineroar"), move: {name: "Facade"}});
+  add(c, "toxic_boost_special_no_boost", {attacker: mon("Zangoose", {ability: "Toxic Boost", status: "psn"}), defender: mon("Incineroar"), move: {name: "Flamethrower"}});
+  add(c, "transistor_electric", {attacker: mon("Regieleki", {ability: "Transistor", points: P.spec}), defender: mon("Pelipper"), move: {name: "Thunderbolt"}});
+  add(c, "dragons_maw_dragon_energy", {attacker: mon("Regidrago", {ability: "Dragon's Maw", points: P.spec}), defender: mon("Incineroar"), move: {name: "Dragon Energy"}, field: DOUBLES});
+  add(c, "dragon_energy_half_hp", {attacker: mon("Regidrago", {ability: "Dragon's Maw", curHP: 130}), defender: mon("Incineroar"), move: {name: "Dragon Energy"}});
+  add(c, "crush_grip_full_and_half", {attacker: mon("Regigigas", {ability: "Slow Start", abilityOn: false, points: P.phys}), defender: mon("Incineroar", {curHP: 85}), move: {name: "Crush Grip"}});
+  add(c, "slow_start_halves_attack", {attacker: mon("Regigigas", {ability: "Slow Start", abilityOn: true, points: P.phys}), defender: mon("Incineroar"), move: {name: "Body Slam"}});
+  add(c, "storm_drain_water_immunity", {attacker: mon("Dondozo"), defender: mon("Tatsugiri", {ability: "Storm Drain"}), move: {name: "Wave Crash"}});
+  add(c, "sheer_force_order_up", {attacker: mon("Dondozo", {ability: "Sheer Force", points: P.phys}), defender: mon("Incineroar"), move: {name: "Order Up"}});
+  add(c, "knock_off_tatsugirinite_on_droopy", {attacker: mon("Kingambit", {points: P.phys}), defender: mon("Tatsugiri-Droopy", {item: "Tatsugirinite"}), move: {name: "Knock Off"}});
+  add(c, "knock_off_tatsugirinite_on_droopy_mega", {attacker: mon("Kingambit", {points: P.phys}), defender: mon("Tatsugiri-Droopy-Mega", {item: "Tatsugirinite"}), move: {name: "Knock Off"}});
+  add(c, "fling_assault_vest", {attacker: mon("Kingambit", {item: "Assault Vest"}), defender: mon("Gardevoir"), move: {name: "Fling"}});
+  add(c, "fling_flame_orb", {attacker: mon("Kingambit", {item: "Flame Orb"}), defender: mon("Gardevoir"), move: {name: "Fling"}});
+}
+
 export function scenarios() {
   cases.length = 0;
   counters.clear();
   baseline(); weather(); terrain(); screens(); crit(); status(); hpScaling(); weight(); statOverrides(); knockOff(); abilityBp(); ate(); attackDefense();
-  defenseFinal(); immunities(); protect(); speedMoves(); multihit(); fixed(); typeSpecial(); ko(); recoilRecovery(); randomSweep();
+  defenseFinal(); immunities(); protect(); speedMoves(); multihit(); fixed(); typeSpecial(); ko(); recoilRecovery(); regulationMD(); randomSweep();
   return cases;
 }

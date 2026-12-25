@@ -23,8 +23,8 @@ from ....domain.damage.util import get_final_speed
 from ....domain.damage.state import FieldState as EngineFieldState, Mon
 from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.pokemon_stats import PokemonStats
-from ....domain.formats import BUILTIN_FORMATS, Format, Mechanic
-from ....domain.species import SpeciesInfo
+from ....domain.formats import BUILTIN_FORMATS, CHAMPIONS_REGULATIONS, DEFAULT_REGULATION, Format, Mechanic
+from ....domain.species import SpeciesInfo, canonical_id_from_showdown
 from ....domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, champions_stats, default_points_for_nature, points_total
 from ....domain.type_chart import defensive_multiplier
 from ....infrastructure.database.database import get_session
@@ -121,7 +121,8 @@ _STATUS_LABELS = (("brn", "Burn"), ("psn", "Poison"), ("tox", "Bad poison"), ("p
 
 def _engine_side(c: SideConditions) -> Side:
     return Side(spikes=c.spikes, is_sr=c.stealth_rock, is_reflect=c.reflect, is_light_screen=c.light_screen, is_protected=c.protect, is_seeded=c.leech_seed,
-                is_charge=c.charge, is_tailwind=c.tailwind, is_helping_hand=c.helping_hand, is_power_trick=c.power_trick, is_friend_guard=c.friend_guard, is_aurora_veil=c.aurora_veil)
+                is_charge=c.charge, is_fire_boost=c.fire_boost, is_tailwind=c.tailwind, is_helping_hand=c.helping_hand, is_power_trick=c.power_trick,
+                is_friend_guard=c.friend_guard, is_aurora_veil=c.aurora_veil)
 
 
 def engine_field(f: FieldState, *, attacker_is_left: bool) -> Field:
@@ -155,6 +156,8 @@ def run_side(attacker: PokemonState, defender: PokemonState, field: Field, catal
         return ()
     a = a_engine if a_engine is not None else engine_pokemon(attacker, a_species)
     d = d_engine if d_engine is not None else engine_pokemon(defender, d_species)
+    if (a.ability == "Flash Fire" or (not a.ability and a.abilities and a.abilities[0] == "Flash Fire")) and a.ability_on and not field.attacker_side.is_fire_boost:
+        field = replace(field, attacker_side=replace(field.attacker_side, is_fire_boost=True))
     out: list[MoveResult] = []
     moves_iter = prebuilt_moves if prebuilt_moves is not None else [
         (build_calc_move(name, catalogs, attacker_ability=a.ability or (a.abilities[0] if a.abilities else None), is_crit=bool(attacker.crit[index])) if name else None, name)
@@ -649,7 +652,7 @@ class CalcStore:
                     return TournamentRepository(s).get_latest_regulation()
             except Exception:
                 pass
-        return "Regulation M-C"
+        return DEFAULT_REGULATION
 
     def available_regulations(self) -> list[str]:
         if self._sf is not None:
@@ -658,7 +661,7 @@ class CalcStore:
                     return TournamentRepository(s).list_regulations_by_date()
             except Exception:
                 pass
-        return ["Regulation M-C", "Regulation M-B", "Regulation M-A"]
+        return list(reversed(CHAMPIONS_REGULATIONS))
 
     def get_usage_map(self, regulation: str | None = None) -> dict[str, int]:
         """Cached {canonical_id: team_count} for the specified regulation (defaults to active sweep_regulation)."""
@@ -760,7 +763,7 @@ class CalcStore:
         current_species = self.catalogs.species_for(p.species)
         if current_species and current_species.is_mega:
             if not clean_item or clean_item.strip().lower() != (current_species.required_item or "").strip().lower():
-                base_cid = current_species.base_species_id
+                base_cid = canonical_id_from_showdown(current_species.battle_only) if current_species.battle_only else current_species.base_species_id
                 self.switch_form(side, base_cid)
                 self.set_pokemon(side, item=clean_item)
                 return

@@ -537,7 +537,7 @@ def _remediate_tournament_battle_formats(conn) -> None:
 def _remediate_redacted_roster_fields(conn) -> None:
     """Clean redacted ('x', 'No Item', 'REDACTED') and typo/Spanish nature values on stored tournament rosters."""
     from pokemon_champions_planning_tool.domain.pokemon_identity import clean_roster_field
-    from pokemon_champions_planning_tool.domain.stat_calc import NATURES, normalize_nature
+    from pokemon_champions_planning_tool.domain.stat_calc import normalize_nature
 
     changed = False
     try:

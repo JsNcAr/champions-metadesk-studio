@@ -22,7 +22,7 @@ from ..domain.moves import MoveInfo, move_key, resolve_learnset_key
 from ..services.items_catalog_service import load_items_catalog
 from ..services.move_catalog_service import load_move_catalog
 from ..services.species_catalog_service import load_species_catalog
-from ..domain.species import SpeciesInfo, canonical_id_from_showdown, resolve_species_key, showdown_id
+from ..domain.species import SpeciesInfo, resolve_species_key, showdown_id
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 

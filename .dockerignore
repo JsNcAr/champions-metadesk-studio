@@ -1,0 +1,16 @@
+.git
+.venv
+__pycache__
+*.py[cod]
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.csv
+preferences.json
+logs/
+build/
+dist/
+demo/
+assets/sprites/*
+!assets/sprites/.gitkeep

@@ -110,6 +110,23 @@ class TestSpriteCacheService(unittest.TestCase):
         self.assertEqual(files_after, 0)
         self.assertEqual(bytes_after, 0)
 
+    def test_prefetch_urls_strips_sheet_fragments_and_deduplicates(self) -> None:
+        urls = [
+            "https://play.pokemonshowdown.com/sprites/itemicons-sheet.png#553",
+            "https://play.pokemonshowdown.com/sprites/itemicons-sheet.png#101",
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-scarf.png",
+        ]
+        with patch.object(self.service, "enqueue_download") as mock_enqueue:
+            count = self.service.prefetch_urls(urls)
+        self.assertEqual(count, 2)
+        mock_enqueue.assert_any_call(
+            "https://play.pokemonshowdown.com/sprites/itemicons-sheet.png", "itemicons-sheet.png"
+        )
+        mock_enqueue.assert_any_call(
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-scarf.png",
+            "item-choice-scarf.png",
+        )
+
     def test_a_404ing_gen5_icon_self_heals_via_the_ani_fallback(self) -> None:
         # No hard-coded species list: any gen5 URL that 404s automatically retries the
         # ani directory in the background and, if that works, caches it under its own

@@ -53,6 +53,13 @@ def sprite_prefetch_targets(session: Session) -> list[str]:
     return list(dict.fromkeys(box + tourney + megas))
 
 
+def item_sprite_urls(session: Session) -> list[str]:
+    """Distinct image URLs for catalogued held items (PokéAPI sprites and Showdown's sheet)."""
+    urls = session.exec(select(ItemRecord.sprite_url).where(ItemRecord.sprite_url.is_not(None))).all()  # type: ignore[union-attr]
+    cleaned = [u.split("#", 1)[0] for u in urls if u and u.startswith(("http://", "https://"))]
+    return list(dict.fromkeys(cleaned))
+
+
 @dataclass(frozen=True)
 class SettingsStatus:
     mega_count: int
@@ -139,9 +146,10 @@ class SettingsStore:
         from ....services.sprite_cache_service import sprite_cache
         with self._sf() as s:
             targets = sprite_prefetch_targets(s)
-        enqueued = sprite_cache.prefetch(targets)
+            item_urls = item_sprite_urls(s)
+        enqueued = sprite_cache.prefetch(targets) + (sprite_cache.prefetch_urls(item_urls) if item_urls else 0)
         count, total_bytes = sprite_cache.cache_stats()
-        return {"targets": len(targets), "enqueued": enqueued, "cached": count, "bytes": total_bytes,
+        return {"targets": len(targets) + len(item_urls), "enqueued": enqueued, "cached": count, "bytes": total_bytes,
                 "unavailable": sprite_cache.unavailable_count()}
 
     def sync_megas(self) -> dict[str, Any]:

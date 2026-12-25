@@ -147,6 +147,29 @@ class TestSyncSprites(unittest.TestCase):
             self.store.sync_sprites()
         self.assertEqual(sorted(asked), ["raichu-mega-y", "staraptor-mega"])
 
+    def test_item_sprites_and_sheet_are_prefetched_too(self):
+        from pokemon_champions_planning_tool.infrastructure.database.models import ItemRecord
+        from pokemon_champions_planning_tool.services.sprite_cache_service import sprite_cache
+
+        with self.db.session() as s:
+            s.add(ItemRecord(canonical_id="choice-scarf", display_name="Choice Scarf",
+                             sprite_url="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-scarf.png"))
+            s.add(ItemRecord(canonical_id="excadrite", display_name="Excadrite",
+                             sprite_url="https://play.pokemonshowdown.com/sprites/itemicons-sheet.png#553"))
+            s.add(ItemRecord(canonical_id="absolitez", display_name="Absolite Z",
+                             sprite_url="https://play.pokemonshowdown.com/sprites/itemicons-sheet.png#554"))
+            s.commit()
+        urls_asked = []
+        with patch.object(sprite_cache, "prefetch", lambda _targets: 0), \
+             patch.object(sprite_cache, "prefetch_urls", lambda urls: urls_asked.extend(urls) or len(urls)), \
+             patch.object(sprite_cache, "cache_stats", lambda: (0, 0)):
+            result = self.store.sync_sprites()
+        self.assertEqual(sorted(urls_asked), [
+            "https://play.pokemonshowdown.com/sprites/itemicons-sheet.png",
+            "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-scarf.png",
+        ])
+        self.assertEqual(result["targets"], 2)
+
     def test_unavailable_sprites_are_reported_not_requeued_forever(self):
         from pokemon_champions_planning_tool.ui.views.settings.view import _result_summary, _toast_text
 

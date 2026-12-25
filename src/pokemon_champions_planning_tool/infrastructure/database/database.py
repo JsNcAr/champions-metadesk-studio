@@ -84,7 +84,7 @@ from sqlalchemy import text
 _DB_INITIALIZED: set[str] = set()
 
 
-CURRENT_SCHEMA_VERSION = 14   # 14: sanitize redacted/typo tournament roster natures, items, abilities & preset cache
+CURRENT_SCHEMA_VERSION = 15   # 15: re-queue Victory Road events with 'Unknown Player' rows for in-place name repair
 
 
 def initialize_database(database_filename: str = DEFAULT_DATABASE_FILENAME):
@@ -570,6 +570,14 @@ def _remediate_redacted_roster_fields(conn) -> None:
                         {"raw": raw_val},
                     )
                     changed = True
+
+        # Re-queue Victory Road events that stored 'Unknown Player' before plain-name parsing existed;
+        # _sync_victory_road repairs player_name in-place without re-downloading existing pastes.
+        conn.execute(text(
+            "UPDATE tournaments SET standings_synced = 0 "
+            "WHERE tournament_id LIKE 'vr-%' "
+            "AND EXISTS (SELECT 1 FROM tournament_teams tt WHERE tt.tournament_id = tournaments.tournament_id AND tt.player_name = 'Unknown Player')"
+        ))
 
         # Always clear cached preset builds when migrating so sanitized sets rebuild cleanly.
         conn.execute(text("DELETE FROM app_state WHERE key LIKE 'cache_preset_builds_%'"))

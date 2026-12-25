@@ -1282,6 +1282,25 @@ class TournamentRepository:
         )
         return {url for url in self.session.exec(stmt).all() if url}
 
+    def repair_unknown_player_names(self, tournament_id: str, names_by_paste_url: dict[str, str]) -> int:
+        """Backfill 'Unknown Player' rows in-place when an event page provides real player names."""
+        if not names_by_paste_url:
+            return 0
+        stmt = select(TournamentTeamRecord).where(
+            TournamentTeamRecord.tournament_id == tournament_id,
+            TournamentTeamRecord.player_name.in_(("Unknown Player", "")),
+        )
+        updated = 0
+        for team in self.session.exec(stmt).all():
+            new_name = names_by_paste_url.get(team.pokepast_url or "")
+            if new_name and new_name != "Unknown Player":
+                team.player_name = new_name
+                self.session.add(team)
+                updated += 1
+        if updated:
+            self.session.commit()
+        return updated
+
     def last_standings_sync_at(self) -> datetime | None:
         """When standings were last fetched successfully for any tournament."""
         return self.session.exec(

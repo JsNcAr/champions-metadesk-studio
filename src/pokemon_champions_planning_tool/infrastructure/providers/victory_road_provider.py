@@ -26,6 +26,7 @@ Division handling (verified 2026-09-01):
 
 from __future__ import annotations
 
+import html as _html
 import logging
 import re
 import time
@@ -244,6 +245,12 @@ _TD_RE = re.compile(r"<td[^>]*>(.*?)</td>", re.DOTALL)
 _STRIP_TAGS_RE = re.compile(r"<[^>]+>")
 _HANDLE_RE = re.compile(r"\(([^)]+)\)")
 _NUMERIC_RE = re.compile(r"^\d+$")
+_RECORD_OR_RATING_RE = re.compile(r"^(?:\d+-\d+(?:-\d+)?|\d+(?:\.\d+)?)$")
+_DIVISION_CELL_RE = re.compile(r"^(?:masters?|seniors?|juniors?|ma|sr|jr)$", re.IGNORECASE)
+_PRIZE_CELL_RE = re.compile(
+    r"(?:\b\d+\s*CP\b|[$€£¥]\s*\d|\b20\d{2}\s+Worlds\b|\bTravel\s+Award\b|\bStipend\b|\bInvite\b)",
+    re.IGNORECASE,
+)
 _HEADING_RE = re.compile(r"<h[1-4][^>]*>(.*?)</h[1-4]>", re.DOTALL | re.IGNORECASE)
 _MASTERS_KW_RE = re.compile(r"master", re.IGNORECASE)
 _OTHER_DIVISION_KW_RE = re.compile(r"senior|junior", re.IGNORECASE)
@@ -285,8 +292,8 @@ def _division_at(boundaries: list[tuple[int, str]], offset: int) -> str:
 
 
 def _strip_tags(html: str) -> str:
-    """Remove HTML tags and collapse whitespace."""
-    return " ".join(_STRIP_TAGS_RE.sub(" ", html).split())
+    """Remove HTML tags, unescape entities, and collapse whitespace."""
+    return " ".join(_html.unescape(_STRIP_TAGS_RE.sub(" ", html)).split())
 
 
 class VictoryRoadProvider:
@@ -454,6 +461,36 @@ class VictoryRoadProvider:
         return results
 
 
+def _extract_player_name(sub_cells: list[str]) -> str:
+    """Extract a player handle or plain name from the cells between placement and the paste link."""
+    # 1. Prefer an explicit parenthesised handle: "Marco Silva ( Marco VGC )" -> "Marco VGC".
+    #    When the handle is a single character ("Joji Kaieda ( S )"), use the outer full name.
+    for raw in sub_cells:
+        clean = raw.strip()
+        if not clean or _PRIZE_CELL_RE.search(clean):
+            continue
+        handle_m = _HANDLE_RE.search(clean)
+        if handle_m:
+            handle = handle_m.group(1).strip()
+            if len(handle) >= 2:
+                return handle
+            outer = " ".join(_HANDLE_RE.sub(" ", clean).split()).strip(" -–—")
+            if len(outer) >= 2:
+                return outer
+
+    # 2. Fall back to the plain Player column text (used by Asian PBL events and handle-less players).
+    for raw in sub_cells:
+        clean = raw.strip()
+        if not clean or clean in ("-", "–", "—", "?"):
+            continue
+        if _RECORD_OR_RATING_RE.match(clean) or _DIVISION_CELL_RE.match(clean) or _PRIZE_CELL_RE.search(clean):
+            continue
+        if len(clean) >= 2:
+            return clean
+
+    return "Unknown Player"
+
+
 def _process_paste_match(
     html: str,
     paste_match: re.Match,
@@ -471,33 +508,26 @@ def _process_paste_match(
     start = row_start if row_start != -1 else window_start
     ctx = html[start:paste_match.end()]
 
-    # Extract all <td> cell texts in this window
+    # Extract all completed <td> cell texts before the paste link in this row.
     cells = [_strip_tags(c) for c in _TD_RE.findall(ctx)]
     if not cells:
         return
 
-    # Take the last 8 cells before the paste link (most relevant)
-    cells = cells[-8:]
-
-    # Find placement: first cell that is purely numeric
+    # Anchor on the nearest preceding purely-numeric placement cell so two-column
+    # side-by-side tables (e.g. Grand Challenges) isolate the right half-row.
     placement = 999
-    player_name = "Unknown Player"
-    swiss_rec = ""
-
+    placement_idx = -1
     for i, cell in enumerate(cells):
-        clean = cell.strip()
-        if _NUMERIC_RE.match(clean) and placement == 999:
-            placement = int(clean)
-            # Swiss record is often the next cell (e.g. "10-2")
-            if i + 1 < len(cells) and re.match(r"\d+-\d+", cells[i + 1].strip()):
-                swiss_rec = cells[i + 1].strip()
-        # Player name: find a cell containing a bracketed handle "( handle )"
-        handle_m = _HANDLE_RE.search(clean)
-        if handle_m and player_name == "Unknown Player":
-            handle = handle_m.group(1).strip()
-            # Skip empty or very short handles (probably not player handles)
-            if len(handle) >= 2:
-                player_name = handle
+        if _NUMERIC_RE.match(cell.strip()):
+            placement = int(cell.strip())
+            placement_idx = i
+
+    sub_cells = cells[placement_idx + 1:] if placement_idx != -1 else cells[-8:]
+    swiss_rec = ""
+    if sub_cells and re.match(r"^\d+-\d+(?:-\d+)?$", sub_cells[0].strip()):
+        swiss_rec = sub_cells[0].strip()
+
+    player_name = _extract_player_name(sub_cells)
 
     if placement == 999 and player_name == "Unknown Player":
         return  # Can't extract useful data, skip

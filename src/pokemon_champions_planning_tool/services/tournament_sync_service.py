@@ -635,8 +635,15 @@ def _sync_victory_road(
             repo.delete_teams_for_tournament(t_id)
             already_stored: set[str] = set()
         else:
-            # Resume: keep the teams a previous run managed to fetch.
+            # Resume: keep the teams a previous run managed to fetch, and repair any
+            # placeholder 'Unknown Player' names now that plain-name scraping is supported.
             already_stored = repo.list_paste_urls_for_tournament(t_id)
+            names_by_url = {
+                st.paste_url: st.player_name
+                for st in ev.standings
+                if st.paste_url and st.player_name and st.player_name != "Unknown Player"
+            }
+            repo.repair_unknown_player_names(t_id, names_by_url)
         event_errors = 0
         entries: list[tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]] = []
         wanted = [st for st in ev.standings if st.paste_id and st.placement <= VICTORY_ROAD_MAX_PLACEMENT and not (st.paste_url and st.paste_url in already_stored)]

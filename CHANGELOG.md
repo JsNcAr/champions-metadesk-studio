@@ -50,6 +50,11 @@ for the headings and style.
 
 ### Fixed
 
+- **Player names on Asian Premier Ball League and Victory Road events.** Events that list
+  players without a parenthesized handle (such as Singapore, Taiwan, Malaysia and Hong Kong
+  Premier Ball Leagues, plus players with single-letter handles or two-column Grand Challenge
+  tables) now extract the player's real name instead of `"Unknown Player"`, and existing
+  `"Unknown Player"` rows are repaired in-place without re-downloading their team pastes.
 - **Redacted tournament decklists no longer break Calc's opponent sweep.** Closed-teamsheet
   entries from Limitless (`x Nature`, `@ x`, `- x`, `No Item`) and typo/non-English natures
   are now cleaned on sync, during database upgrade and in Calc presets, and background worker

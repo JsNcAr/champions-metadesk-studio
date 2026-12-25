@@ -263,7 +263,7 @@ jobs:
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
-          name: Champions MetaDesk Studio ${{ github.ref_name }}
+          name: CMDS ${{ github.ref_name }}
           body_path: release-notes.md
           prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
           fail_on_unmatched_files: true

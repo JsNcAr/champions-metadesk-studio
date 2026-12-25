@@ -21,7 +21,8 @@ BOOST_STATS: tuple[str, ...] = ("attack", "defense", "special_attack", "special_
 # Abilities whose on/off state the damage engine reads (``ability_on`` in domain/damage).
 # Only these get the panel's "Activate" chip.
 TOGGLE_ABILITIES: frozenset[str] = frozenset({
-    "Analytic", "Electromorphosis", "Flash Fire", "Intimidate", "Minus", "Plus", "Slow Start", "Unburden",
+    "Analytic", "Dauntless Shield", "Electromorphosis", "Flash Fire", "Intimidate",
+    "Intrepid Sword", "Minus", "Plus", "Slow Start", "Stakeout", "Unburden",
 })
 SIDES: tuple[str, str] = ("left", "right")
 # Move targets the engine treats as spread moves in Doubles (×0.75 damage on each target).
@@ -80,6 +81,7 @@ class SideConditions:
     spikes: int = 0
     leech_seed: bool = False
     charge: bool = False
+    fire_boost: bool = False
     power_trick: bool = False
 
     @classmethod
@@ -92,7 +94,8 @@ class SideConditions:
 
 SIDE_CONDITION_LABELS: tuple[tuple[str, str], ...] = (
     ("reflect", "Reflect"), ("light_screen", "Light Screen"), ("aurora_veil", "Aurora Veil"), ("helping_hand", "Helping Hand"),
-    ("friend_guard", "Friend Guard"), ("protect", "Protect"), ("stealth_rock", "Stealth Rock"), ("leech_seed", "Leech Seed"), ("charge", "Charge"), ("power_trick", "Power Trick"),
+    ("friend_guard", "Friend Guard"), ("protect", "Protect"), ("stealth_rock", "Stealth Rock"), ("leech_seed", "Leech Seed"),
+    ("charge", "Charge"), ("fire_boost", "Flash Fire"), ("power_trick", "Power Trick"),
 )
 # Side conditions that need an ally on the field: shown, and kept, only in Doubles.
 DOUBLES_ONLY: frozenset[str] = frozenset({"helping_hand", "friend_guard"})

@@ -22,7 +22,7 @@ const OUT = join(here, "..", "..", "tests", "fixtures", "damage");
 mkdirSync(OUT, {recursive: true});
 
 const SIDE_KEYS = ["spikes", "isSR", "isReflect", "isLightScreen", "isProtected", "isSeeded", "isNightmared", "isSaltCured", "isCharge",
-  "isTailwind", "isHelpingHand", "isPowerTrick", "isFriendGuard", "isAuroraVeil", "isSwitching"];
+  "isFireBoost", "isTailwind", "isHelpingHand", "isPowerTrick", "isFriendGuard", "isAuroraVeil", "isSwitching"];
 
 function side(spec = {}) {
   const s = {};
@@ -169,4 +169,8 @@ const data = {
   species_names: [...gen.species].map((s) => s.name),
 };
 writeFileSync(join(OUT, "_data.json"), JSON.stringify(data, null, 1) + "\n");
+const REF_OUT = join(here, "..", "..", "src", "pokemon_champions_planning_tool", "domain", "damage", "reference_data.json");
+const refItems = items.map((i) => (i.megaStone ? {name: i.name, megaStone: i.megaStone} : {name: i.name}));
+const refNatures = natures.map((n) => ({name: n.name, plus: n.plus, minus: n.minus}));
+writeFileSync(REF_OUT, JSON.stringify({calc_commit: commit, items: refItems, abilities, mega_stones: MEGA_STONES, natures: refNatures}, null, 1) + "\n");
 console.log(`wrote ${total} cases in ${byCategory.size} categories (${skipped} skipped) to ${OUT}`);

@@ -1282,6 +1282,25 @@ class TournamentRepository:
         )
         return {url for url in self.session.exec(stmt).all() if url}
 
+    def repair_unknown_player_names(self, tournament_id: str, names_by_paste_url: dict[str, str]) -> int:
+        """Backfill 'Unknown Player' rows in-place when an event page provides real player names."""
+        if not names_by_paste_url:
+            return 0
+        stmt = select(TournamentTeamRecord).where(
+            TournamentTeamRecord.tournament_id == tournament_id,
+            TournamentTeamRecord.player_name.in_(("Unknown Player", "")),
+        )
+        updated = 0
+        for team in self.session.exec(stmt).all():
+            new_name = names_by_paste_url.get(team.pokepast_url or "")
+            if new_name and new_name != "Unknown Player":
+                team.player_name = new_name
+                self.session.add(team)
+                updated += 1
+        if updated:
+            self.session.commit()
+        return updated
+
     def last_standings_sync_at(self) -> datetime | None:
         """When standings were last fetched successfully for any tournament."""
         return self.session.exec(
@@ -1790,7 +1809,8 @@ class TournamentRepository:
                 f"WHERE ({clause}) {extra}GROUP BY j.value ORDER BY n DESC, move ASC"
             ).bindparams(**params)
         ).all()
-        return [(str(move), int(n)) for move, n in rows if move]
+        from ...domain.pokemon_identity import clean_roster_field
+        return [(cleaned, int(n)) for move, n in rows if (cleaned := clean_roster_field(str(move) if move else None))]
 
     def item_usage(self, canonical_id: str, *, include_megas: bool = True, battle_format: str | None = "doubles") -> list[tuple[str, int]]:
         """(item name, rosters holding it) for a species, most held first; same filters as
@@ -1820,7 +1840,8 @@ class TournamentRepository:
                 f"WHERE ({clause}) AND m.item IS NOT NULL AND m.item != '' {extra}GROUP BY m.item ORDER BY n DESC, item ASC"
             ).bindparams(**params)
         ).all()
-        return [(str(item), int(n)) for item, n in rows if item]
+        from ...domain.pokemon_identity import clean_roster_field
+        return [(cleaned, int(n)) for item, n in rows if (cleaned := clean_roster_field(str(item) if item else None))]
 
     def species_roster_count(self, canonical_id: str, *, include_megas: bool = True, battle_format: str | None = "doubles") -> int:
         """How many stored rosters carry this species (the denominator for usage shares)."""
@@ -1862,15 +1883,19 @@ class TournamentRepository:
                 f"WHERE m.base_canonical_id != '' {where}GROUP BY cid, j.value ORDER BY cid, n DESC, move ASC"
             ).bindparams(**params)
         ).all()
+        from ...domain.pokemon_identity import clean_roster_field
+
         out: dict[str, list[tuple[str, int]]] = {}
         for cid, move, n in rows:
-            if move:
-                out.setdefault(str(cid), []).append((str(move), int(n)))
+            cleaned = clean_roster_field(str(move) if move else None)
+            if cleaned:
+                out.setdefault(str(cid), []).append((cleaned, int(n)))
         return out
 
     def nature_usage_all(self, *, battle_format: str | None = "doubles") -> dict[str, list[tuple[str, int]]]:
         """{base species id: [(nature, count), …] most used first} for every species."""
         from sqlalchemy import text as _text
+        from ...domain.stat_calc import normalize_nature
 
         joins = ""
         where = ""
@@ -1887,17 +1912,23 @@ class TournamentRepository:
                 "GROUP BY base_cid, cid, LOWER(m.nature) ORDER BY n DESC"
             ).bindparams(**params)
         ).all()
-        out: dict[str, list[tuple[str, int]]] = {}
+        totals: dict[str, dict[str, int]] = {}
         for base_cid, cid, nat, n in rows:
-            if nat:
+            canon_nat = normalize_nature(str(nat) if nat else None)
+            if canon_nat:
                 target_keys = {str(base_cid), str(cid)} - {""}
                 for k in target_keys:
-                    out.setdefault(k, []).append((str(nat), int(n)))
-        return out
+                    bucket = totals.setdefault(k, {})
+                    bucket[canon_nat] = bucket.get(canon_nat, 0) + int(n)
+        return {
+            k: sorted(bucket.items(), key=lambda kv: (-kv[1], kv[0]))
+            for k, bucket in totals.items()
+        }
 
     def item_usage_all(self, *, battle_format: str | None = "doubles") -> dict[str, list[tuple[str, int]]]:
         """{species id: [(item, count), …] most used first} for every species."""
         from sqlalchemy import text as _text
+        from ...domain.pokemon_identity import clean_roster_field
 
         joins = ""
         where = ""
@@ -1916,15 +1947,17 @@ class TournamentRepository:
         ).all()
         out: dict[str, list[tuple[str, int]]] = {}
         for base_cid, cid, itm, n in rows:
-            if itm:
+            cleaned = clean_roster_field(str(itm) if itm else None)
+            if cleaned:
                 target_keys = {str(base_cid), str(cid)} - {""}
                 for k in target_keys:
-                    out.setdefault(k, []).append((str(itm), int(n)))
+                    out.setdefault(k, []).append((cleaned, int(n)))
         return out
 
     def ability_usage_all(self, *, battle_format: str | None = "doubles") -> dict[str, list[tuple[str, int]]]:
         """{species id: [(ability, count), …] most used first} for every species."""
         from sqlalchemy import text as _text
+        from ...domain.pokemon_identity import clean_roster_field
 
         joins = ""
         where = ""
@@ -1943,10 +1976,11 @@ class TournamentRepository:
         ).all()
         out: dict[str, list[tuple[str, int]]] = {}
         for base_cid, cid, ab, n in rows:
-            if ab:
+            cleaned = clean_roster_field(str(ab) if ab else None)
+            if cleaned:
                 target_keys = {str(base_cid), str(cid)} - {""}
                 for k in target_keys:
-                    out.setdefault(k, []).append((str(ab), int(n)))
+                    out.setdefault(k, []).append((cleaned, int(n)))
         return out
 
     def list_regulations(self) -> list[str]:
@@ -1961,6 +1995,7 @@ class TournamentRepository:
     def get_latest_regulation(self, game_platform: str | None = None) -> str:
         """The most recent regulation label based on the newest tournament event date."""
         from sqlalchemy import text as _text
+        from ...domain.formats import DEFAULT_REGULATION
 
         extra = "AND game_platform = :platform" if game_platform else ""
         params = {"platform": game_platform} if game_platform else {}
@@ -1970,7 +2005,7 @@ class TournamentRepository:
             "GROUP BY format_regulation ORDER BY MAX(event_date) DESC LIMIT 1"
         ).bindparams(**params)
         row = self.session.exec(stmt).first()
-        return str(row[0]) if row and row[0] else "Regulation M-C"
+        return str(row[0]) if row and row[0] else DEFAULT_REGULATION
 
     def list_regulations_by_date(self, game_platform: str | None = None) -> list[str]:
         """Distinct regulation labels ordered chronologically from newest event date to oldest."""
@@ -2090,7 +2125,8 @@ class TournamentRepository:
                     parsed_slots = list(parse_showdown_text(showdown_text).slots)
                 except Exception:
                     parsed_slots = []
-                from pokemon_champions_planning_tool.domain.pokemon_identity import base_canonical_id
+                from pokemon_champions_planning_tool.domain.pokemon_identity import base_canonical_id, clean_roster_field
+                from pokemon_champions_planning_tool.domain.stat_calc import normalize_nature
                 members = []
                 for idx, mem in enumerate(team_dict.get("members", []), start=1):
                     slot = parsed_slots[idx - 1] if idx - 1 < len(parsed_slots) else None
@@ -2101,10 +2137,10 @@ class TournamentRepository:
                             canonical_id=cid,
                             species_name=mem["species_name"],
                             base_canonical_id=base_canonical_id(cid),
-                            moves=list(slot.moves) if (slot and slot.moves) else [],
-                            nature=slot.nature.lower() if (slot and slot.nature) else None,
-                            item=slot.item_name if slot else None,
-                            ability=slot.ability_name if slot else None,
+                            moves=[mc for mv in (slot.moves if slot and slot.moves else ()) if (mc := clean_roster_field(mv))],
+                            nature=normalize_nature(slot.nature) if slot else None,
+                            item=clean_roster_field(slot.item_name) if slot else None,
+                            ability=clean_roster_field(slot.ability_name) if slot else None,
                         )
                     )
                 self.save_team(team_rec, members)

@@ -66,7 +66,7 @@ class AppContext:
         async def _call() -> None:
             fn(*args)
 
-        self.page.run_task(_call)
+        tasks.safe_run_task(self.page, _call)
 
     def sync_tournaments(self, work, *, on_done=None, on_error=None, busy=(), spinner=None) -> None:
         """Run a tournament sync off the loop, relaying SyncProgress to the bus."""
@@ -119,4 +119,4 @@ class AppContext:
                 self.page.update()
             except Exception:  # noqa: BLE001 - page may not be mounted yet (tests)
                 pass
-        self.page.run_task(self._clipboard.set, text)
+        tasks.safe_run_task(self.page, self._clipboard.set, text)

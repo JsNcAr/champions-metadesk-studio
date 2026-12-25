@@ -33,10 +33,14 @@ from ..config import (
     STARTUP_SYNC_MIN_INTERVAL_HOURS,
 )
 from ..domain.event_tier import classify_event_tier
-from ..domain.pokemon_identity import base_canonical_id, format_api_name, normalize_format_regulation
 from ..domain.pokemon_identity import (
-    REGULATION_MC_SPECIES,
+    base_canonical_id,
+    clean_roster_field,
+    format_api_name,
+    infer_roster_regulation,
+    normalize_format_regulation,
 )
+from ..domain.stat_calc import normalize_nature
 from ..infrastructure.database.models import (
     TournamentRecord,
     TournamentTeamRecord,
@@ -375,24 +379,28 @@ def _sync_limitless(
                         canonical_id=canon_id,
                         species_name=m.display_name,
                         base_canonical_id=base_canonical_id(canon_id),
-                        moves=[mv for mv in m.moves if mv],
-                        nature=m.nature.lower() if m.nature else None,
-                        item=m.item,
-                        ability=m.ability,
+                        moves=[mc for mv in m.moves if (mc := clean_roster_field(mv))],
+                        nature=normalize_nature(m.nature),
+                        item=clean_roster_field(m.item),
+                        ability=clean_roster_field(m.ability),
                     )
                 )
 
             entries.append((team_record, members))
 
         teams_added += repo.save_teams(entries)
-        if any(
-            (m.base_canonical_id in REGULATION_MC_SPECIES or m.canonical_id in REGULATION_MC_SPECIES)
-            for _, members in entries
-            for m in members
-        ):
-            tourney = repo.get_tournament(t_id)
-            if tourney and tourney.format_regulation != "Regulation M-C":
-                tourney.format_regulation = "Regulation M-C"
+        tourney = repo.get_tournament(t_id)
+        if tourney is not None:
+            roster_species = [
+                s
+                for _, members in entries
+                for m in members
+                for s in (m.canonical_id, m.base_canonical_id)
+                if s
+            ]
+            promoted = infer_roster_regulation(tourney.format_regulation, tourney.name, roster_species)
+            if promoted and promoted != tourney.format_regulation:
+                tourney.format_regulation = promoted
                 repo.upsert_tournament(tourney)
         _report(on_progress, "standings", f"Saved standings {index} of {len(standings_batch)}", done=index, total=len(standings_batch), teams=teams_added)
 
@@ -627,8 +635,15 @@ def _sync_victory_road(
             repo.delete_teams_for_tournament(t_id)
             already_stored: set[str] = set()
         else:
-            # Resume: keep the teams a previous run managed to fetch.
+            # Resume: keep the teams a previous run managed to fetch, and repair any
+            # placeholder 'Unknown Player' names now that plain-name scraping is supported.
             already_stored = repo.list_paste_urls_for_tournament(t_id)
+            names_by_url = {
+                st.paste_url: st.player_name
+                for st in ev.standings
+                if st.paste_url and st.player_name and st.player_name != "Unknown Player"
+            }
+            repo.repair_unknown_player_names(t_id, names_by_url)
         event_errors = 0
         entries: list[tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]] = []
         wanted = [st for st in ev.standings if st.paste_id and st.placement <= VICTORY_ROAD_MAX_PLACEMENT and not (st.paste_url and st.paste_url in already_stored)]
@@ -687,7 +702,8 @@ def _sync_victory_road(
             members: list[TournamentTeamMemberRecord] = []
             for pos, (cid, sname) in enumerate(members_raw[:6], start=1):
                 slot = parsed_slots[pos - 1] if pos - 1 < len(parsed_slots) else None
-                m_moves = list(slot.moves) if (slot and slot.moves) else (member_moves[pos - 1] if pos - 1 < len(member_moves) else [])
+                raw_moves = list(slot.moves) if (slot and slot.moves) else (member_moves[pos - 1] if pos - 1 < len(member_moves) else [])
+                m_moves = [mc for mv in raw_moves if (mc := clean_roster_field(mv))]
                 members.append(
                     TournamentTeamMemberRecord(
                         slot_position=pos,
@@ -695,9 +711,9 @@ def _sync_victory_road(
                         species_name=sname,
                         base_canonical_id=base_canonical_id(cid),
                         moves=m_moves,
-                        nature=slot.nature.lower() if slot and slot.nature else None,
-                        item=slot.item_name if slot else None,
-                        ability=slot.ability_name if slot else None,
+                        nature=normalize_nature(slot.nature) if slot else None,
+                        item=clean_roster_field(slot.item_name) if slot else None,
+                        ability=clean_roster_field(slot.ability_name) if slot else None,
                     )
                 )
 

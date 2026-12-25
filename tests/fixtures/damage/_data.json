@@ -1,7 +1,7 @@
 {
  "meta": {
   "schema": 1,
-  "calc_commit": "2c50a89d9e369289965b1448a6f5c1b7d41520c7",
+  "calc_commit": "e47f4745ce51d1c562af977101a4841cdecf9479",
   "node": "v22.22.0",
   "gen": 0
  },
@@ -24,6 +24,19 @@
   },
   {
    "kind": "Item",
+   "id": "absolitez",
+   "name": "Absolite Z",
+   "megaStone": {
+    "Absol": "Absol-Mega-Z"
+   }
+  },
+  {
+   "kind": "Item",
+   "id": "adrenalineorb",
+   "name": "Adrenaline Orb"
+  },
+  {
+   "kind": "Item",
    "id": "aerodactylite",
    "name": "Aerodactylite",
    "megaStone": {
@@ -37,6 +50,11 @@
    "megaStone": {
     "Aggron": "Aggron-Mega"
    }
+  },
+  {
+   "kind": "Item",
+   "id": "airballoon",
+   "name": "Air Balloon"
   },
   {
    "kind": "Item",
@@ -74,6 +92,11 @@
   },
   {
    "kind": "Item",
+   "id": "assaultvest",
+   "name": "Assault Vest"
+  },
+  {
+   "kind": "Item",
    "id": "audinite",
    "name": "Audinite",
    "megaStone": {
@@ -108,6 +131,14 @@
   },
   {
    "kind": "Item",
+   "id": "baxcalibrite",
+   "name": "Baxcalibrite",
+   "megaStone": {
+    "Baxcalibur": "Baxcalibur-Mega"
+   }
+  },
+  {
+   "kind": "Item",
    "id": "beedrillite",
    "name": "Beedrillite",
    "megaStone": {
@@ -118,6 +149,11 @@
    "kind": "Item",
    "id": "bigroot",
    "name": "Big Root"
+  },
+  {
+   "kind": "Item",
+   "id": "bindingband",
+   "name": "Binding Band"
   },
   {
    "kind": "Item",
@@ -245,8 +281,18 @@
   },
   {
    "kind": "Item",
+   "id": "choiceband",
+   "name": "Choice Band"
+  },
+  {
+   "kind": "Item",
    "id": "choicescarf",
    "name": "Choice Scarf"
+  },
+  {
+   "kind": "Item",
+   "id": "choicespecs",
+   "name": "Choice Specs"
   },
   {
    "kind": "Item",
@@ -346,6 +392,16 @@
   },
   {
    "kind": "Item",
+   "id": "ejectbutton",
+   "name": "Eject Button"
+  },
+  {
+   "kind": "Item",
+   "id": "electricseed",
+   "name": "Electric Seed"
+  },
+  {
+   "kind": "Item",
    "id": "emboarite",
    "name": "Emboarite",
    "megaStone": {
@@ -385,6 +441,11 @@
    "megaStone": {
     "Feraligatr": "Feraligatr-Mega"
    }
+  },
+  {
+   "kind": "Item",
+   "id": "flameorb",
+   "name": "Flame Orb"
   },
   {
    "kind": "Item",
@@ -430,6 +491,14 @@
   },
   {
    "kind": "Item",
+   "id": "garchompitez",
+   "name": "Garchompite Z",
+   "megaStone": {
+    "Garchomp": "Garchomp-Mega-Z"
+   }
+  },
+  {
+   "kind": "Item",
    "id": "gardevoirite",
    "name": "Gardevoirite",
    "megaStone": {
@@ -462,11 +531,24 @@
   },
   {
    "kind": "Item",
+   "id": "golisopite",
+   "name": "Golisopite",
+   "megaStone": {
+    "Golisopod": "Golisopod-Mega"
+   }
+  },
+  {
+   "kind": "Item",
    "id": "golurkite",
    "name": "Golurkite",
    "megaStone": {
     "Golurk": "Golurk-Mega"
    }
+  },
+  {
+   "kind": "Item",
+   "id": "grassyseed",
+   "name": "Grassy Seed"
   },
   {
    "kind": "Item",
@@ -511,6 +593,14 @@
    "kind": "Item",
    "id": "heatrock",
    "name": "Heat Rock"
+  },
+  {
+   "kind": "Item",
+   "id": "heatranite",
+   "name": "Heatranite",
+   "megaStone": {
+    "Heatran": "Heatran-Mega"
+   }
   },
   {
    "kind": "Item",
@@ -573,6 +663,27 @@
   },
   {
    "kind": "Item",
+   "id": "latiasite",
+   "name": "Latiasite",
+   "megaStone": {
+    "Latias": "Latias-Mega"
+   }
+  },
+  {
+   "kind": "Item",
+   "id": "latiosite",
+   "name": "Latiosite",
+   "megaStone": {
+    "Latios": "Latios-Mega"
+   }
+  },
+  {
+   "kind": "Item",
+   "id": "leek",
+   "name": "Leek"
+  },
+  {
+   "kind": "Item",
    "id": "leftovers",
    "name": "Leftovers"
   },
@@ -615,6 +726,14 @@
    "name": "Lucarionite",
    "megaStone": {
     "Lucario": "Lucario-Mega"
+   }
+  },
+  {
+   "kind": "Item",
+   "id": "lucarionitez",
+   "name": "Lucarionite Z",
+   "megaStone": {
+    "Lucario": "Lucario-Mega-Z"
    }
   },
   {
@@ -711,6 +830,16 @@
   },
   {
    "kind": "Item",
+   "id": "mirrorherb",
+   "name": "Mirror Herb"
+  },
+  {
+   "kind": "Item",
+   "id": "mistyseed",
+   "name": "Misty Seed"
+  },
+  {
+   "kind": "Item",
    "id": "muscleband",
    "name": "Muscle Band"
   },
@@ -723,6 +852,11 @@
    "kind": "Item",
    "id": "nevermeltice",
    "name": "Never-Melt Ice"
+  },
+  {
+   "kind": "Item",
+   "id": "normalgem",
+   "name": "Normal Gem"
   },
   {
    "kind": "Item",
@@ -807,6 +941,11 @@
   },
   {
    "kind": "Item",
+   "id": "psychicseed",
+   "name": "Psychic Seed"
+  },
+  {
+   "kind": "Item",
    "id": "pyroarite",
    "name": "Pyroarite",
    "megaStone": {
@@ -846,6 +985,11 @@
   },
   {
    "kind": "Item",
+   "id": "redcard",
+   "name": "Red Card"
+  },
+  {
+   "kind": "Item",
    "id": "rindoberry",
    "name": "Rindo Berry",
    "isBerry": true,
@@ -853,6 +997,11 @@
     "basePower": 60,
     "type": "Grass"
    }
+  },
+  {
+   "kind": "Item",
+   "id": "rockyhelmet",
+   "name": "Rocky Helmet"
   },
   {
    "kind": "Item",
@@ -870,6 +1019,14 @@
    "name": "Sablenite",
    "megaStone": {
     "Sableye": "Sableye-Mega"
+   }
+  },
+  {
+   "kind": "Item",
+   "id": "salamencite",
+   "name": "Salamencite",
+   "megaStone": {
+    "Salamence": "Salamence-Mega"
    }
   },
   {
@@ -1045,6 +1202,26 @@
   },
   {
    "kind": "Item",
+   "id": "tatsugirinite",
+   "name": "Tatsugirinite",
+   "megaStone": {
+    "Tatsugiri": "Tatsugiri-Curly-Mega",
+    "Tatsugiri-Droopy": "Tatsugiri-Droopy-Mega",
+    "Tatsugiri-Stretchy": "Tatsugiri-Stretchy-Mega"
+   }
+  },
+  {
+   "kind": "Item",
+   "id": "terrainextender",
+   "name": "Terrain Extender"
+  },
+  {
+   "kind": "Item",
+   "id": "toxicorb",
+   "name": "Toxic Orb"
+  },
+  {
+   "kind": "Item",
    "id": "twistedspoon",
    "name": "Twisted Spoon"
   },
@@ -1084,6 +1261,11 @@
   },
   {
    "kind": "Item",
+   "id": "weaknesspolicy",
+   "name": "Weakness Policy"
+  },
+  {
+   "kind": "Item",
    "id": "whiteherb",
    "name": "White Herb"
   },
@@ -1114,206 +1296,237 @@
   }
  ],
  "abilities": [
-  "Adaptability",
-  "Aerilate",
-  "Aftermath",
-  "Analytic",
-  "Anger Point",
-  "Anticipation",
-  "Armor Tail",
-  "Aroma Veil",
   "Battle Armor",
-  "Berserk",
-  "Big Pecks",
   "Blaze",
-  "Bulletproof",
-  "Cheek Pouch",
   "Chlorophyll",
   "Clear Body",
   "Cloud Nine",
-  "Competitive",
+  "Color Change",
   "Compound Eyes",
-  "Contrary",
-  "Corrosion",
-  "Cud Chew",
-  "Curious Medicine",
-  "Cursed Body",
   "Cute Charm",
-  "Damp",
-  "Defiant",
-  "Disguise",
-  "Dragonize",
   "Drizzle",
+  "Damp",
   "Drought",
-  "Dry Skin",
   "Early Bird",
-  "Earth Eater",
-  "Eelevate",
   "Effect Spore",
-  "Electric Surge",
-  "Electromorphosis",
-  "Fairy Aura",
-  "Filter",
-  "Fire Mane",
   "Flame Body",
   "Flash Fire",
-  "Flower Veil",
-  "Fluffy",
   "Forecast",
-  "Forewarn",
-  "Friend Guard",
-  "Frisk",
-  "Fur Coat",
-  "Gale Wings",
-  "Gluttony",
-  "Good as Gold",
-  "Gooey",
   "Guts",
-  "Harvest",
-  "Healer",
-  "Heatproof",
-  "Heavy Metal",
-  "Hospitality",
   "Huge Power",
-  "Hunger Switch",
   "Hustle",
-  "Hydration",
   "Hyper Cutter",
-  "Ice Body",
   "Illuminate",
-  "Illusion",
   "Immunity",
-  "Imposter",
-  "Infiltrator",
-  "Innards Out",
   "Inner Focus",
   "Insomnia",
   "Intimidate",
-  "Iron Fist",
-  "Justified",
   "Keen Eye",
-  "Klutz",
-  "Leaf Guard",
   "Levitate",
-  "Light Metal",
   "Lightning Rod",
   "Limber",
-  "Liquid Voice",
-  "Long Reach",
-  "Magic Bounce",
-  "Magic Guard",
-  "Magician",
+  "Liquid Ooze",
   "Magma Armor",
   "Marvel Scale",
-  "Mega Launcher",
-  "Mega Sol",
-  "Merciless",
-  "Mimicry",
   "Minus",
-  "Mirror Armor",
-  "Mold Breaker",
-  "Moody",
-  "Motor Drive",
-  "Moxie",
-  "Multiscale",
-  "Mummy",
   "Natural Cure",
-  "No Guard",
   "Oblivious",
-  "Opportunist",
-  "Overcoat",
   "Overgrow",
   "Own Tempo",
-  "Parental Bond",
-  "Pickpocket",
   "Pickup",
-  "Piercing Drill",
-  "Pixilate",
   "Plus",
-  "Poison Heal",
   "Poison Point",
-  "Poison Touch",
-  "Prankster",
   "Pressure",
-  "Protean",
   "Pure Power",
-  "Purifying Salt",
-  "Queenly Majesty",
-  "Quick Draw",
-  "Quick Feet",
   "Rain Dish",
-  "Receiver",
-  "Reckless",
-  "Refrigerate",
-  "Regenerator",
-  "Ripen",
-  "Rivalry",
   "Rock Head",
   "Rough Skin",
-  "Sand Force",
-  "Sand Rush",
-  "Sand Spit",
+  "Run Away",
   "Sand Stream",
   "Sand Veil",
-  "Sap Sipper",
-  "Scrappy",
-  "Screen Cleaner",
   "Shadow Tag",
-  "Sharpness",
   "Shed Skin",
-  "Sheer Force",
   "Shell Armor",
   "Shield Dust",
+  "Soundproof",
+  "Speed Boost",
+  "Static",
+  "Stench",
+  "Sticky Hold",
+  "Sturdy",
+  "Suction Cups",
+  "Swarm",
+  "Swift Swim",
+  "Synchronize",
+  "Thick Fat",
+  "Torrent",
+  "Trace",
+  "Vital Spirit",
+  "Volt Absorb",
+  "Water Absorb",
+  "Water Veil",
+  "White Smoke",
+  "Adaptability",
+  "Aftermath",
+  "Anger Point",
+  "Anticipation",
+  "Download",
+  "Dry Skin",
+  "Filter",
+  "Forewarn",
+  "Frisk",
+  "Gluttony",
+  "Heatproof",
+  "Hydration",
+  "Ice Body",
+  "Iron Fist",
+  "Klutz",
+  "Leaf Guard",
+  "Magic Guard",
+  "Mold Breaker",
+  "Motor Drive",
+  "Mountaineer",
+  "No Guard",
+  "Persistent",
+  "Poison Heal",
+  "Quick Feet",
+  "Rebound",
+  "Reckless",
+  "Rivalry",
+  "Scrappy",
   "Skill Link",
-  "Slush Rush",
+  "Slow Start",
   "Sniper",
   "Snow Cloak",
   "Snow Warning",
   "Solar Power",
   "Solid Rock",
-  "Soundproof",
-  "Speed Boost",
-  "Spicy Spray",
   "Stall",
-  "Stalwart",
-  "Stamina",
-  "Stance Change",
-  "Static",
   "Steadfast",
-  "Stench",
-  "Sticky Hold",
-  "Strong Jaw",
-  "Sturdy",
-  "Suction Cups",
+  "Storm Drain",
   "Super Luck",
-  "Supersweet Syrup",
-  "Supreme Overlord",
-  "Surge Surfer",
-  "Swarm",
-  "Sweet Veil",
-  "Swift Swim",
-  "Symbiosis",
-  "Synchronize",
   "Tangled Feet",
   "Technician",
-  "Telepathy",
-  "Thick Fat",
-  "Torrent",
-  "Tough Claws",
-  "Toxic Debris",
-  "Trace",
   "Unaware",
   "Unburden",
+  "Analytic",
+  "Big Pecks",
+  "Contrary",
+  "Cursed Body",
+  "Defiant",
+  "Friend Guard",
+  "Harvest",
+  "Healer",
+  "Heavy Metal",
+  "Illusion",
+  "Imposter",
+  "Infiltrator",
+  "Light Metal",
+  "Justified",
+  "Magic Bounce",
+  "Moody",
+  "Moxie",
+  "Multiscale",
+  "Mummy",
+  "Overcoat",
+  "Pickpocket",
+  "Poison Touch",
+  "Prankster",
+  "Rattled",
+  "Regenerator",
+  "Sand Force",
+  "Sand Rush",
+  "Sap Sipper",
+  "Sheer Force",
+  "Telepathy",
+  "Toxic Boost",
   "Unnerve",
-  "Unseen Fist",
-  "Vital Spirit",
-  "Volt Absorb",
-  "Wandering Spirit",
-  "Water Absorb",
-  "Water Bubble",
   "Weak Armor",
-  "White Smoke",
-  "Zero to Hero"
+  "Aerilate",
+  "Aroma Veil",
+  "Bulletproof",
+  "Cheek Pouch",
+  "Competitive",
+  "Fairy Aura",
+  "Flower Veil",
+  "Fur Coat",
+  "Gale Wings",
+  "Gooey",
+  "Grass Pelt",
+  "Magician",
+  "Mega Launcher",
+  "Parental Bond",
+  "Pixilate",
+  "Protean",
+  "Refrigerate",
+  "Stance Change",
+  "Strong Jaw",
+  "Sweet Veil",
+  "Symbiosis",
+  "Tough Claws",
+  "Battle Bond",
+  "Berserk",
+  "Corrosion",
+  "Disguise",
+  "Electric Surge",
+  "Emergency Exit",
+  "Fluffy",
+  "Grassy Surge",
+  "Innards Out",
+  "Liquid Voice",
+  "Long Reach",
+  "Merciless",
+  "Psychic Surge",
+  "Queenly Majesty",
+  "Receiver",
+  "Slush Rush",
+  "Stamina",
+  "Stakeout",
+  "Surge Surfer",
+  "Water Bubble",
+  "Water Compaction",
+  "Curious Medicine",
+  "Dragon's Maw",
+  "Hunger Switch",
+  "Libero",
+  "Mimicry",
+  "Mirror Armor",
+  "Punk Rock",
+  "Quick Draw",
+  "Ripen",
+  "Sand Spit",
+  "Screen Cleaner",
+  "Stalwart",
+  "Steely Spirit",
+  "Transistor",
+  "Unseen Fist",
+  "Wandering Spirit",
+  "Armor Tail",
+  "Commander",
+  "Costar",
+  "Cud Chew",
+  "Earth Eater",
+  "Electromorphosis",
+  "Good as Gold",
+  "Guard Dog",
+  "Hospitality",
+  "Opportunist",
+  "Purifying Salt",
+  "Seed Sower",
+  "Sharpness",
+  "Supersweet Syrup",
+  "Supreme Overlord",
+  "Thermal Exchange",
+  "Toxic Debris",
+  "Zero to Hero",
+  "Aura Guard",
+  "Dragonize",
+  "Eelevate",
+  "Fire Mane",
+  "Mega Sol",
+  "Piercing Drill",
+  "Special Order",
+  "Spicy Spray"
  ],
  "natures": [
   {
@@ -2126,6 +2339,23 @@
     "basePower": 130
    }
   },
+  "crushgrip": {
+   "kind": "Move",
+   "id": "crushgrip",
+   "name": "Crush Grip",
+   "flags": {
+    "contact": 1
+   },
+   "type": "Normal",
+   "category": "Physical",
+   "basePower": 0,
+   "zMove": {
+    "basePower": 190
+   },
+   "maxMove": {
+    "basePower": 140
+   }
+  },
   "darkpulse": {
    "kind": "Move",
    "id": "darkpulse",
@@ -2251,6 +2481,22 @@
    },
    "maxMove": {
     "basePower": 130
+   }
+  },
+  "dragonenergy": {
+   "kind": "Move",
+   "id": "dragonenergy",
+   "name": "Dragon Energy",
+   "flags": {},
+   "type": "Dragon",
+   "category": "Special",
+   "target": "allAdjacentFoes",
+   "basePower": 150,
+   "zMove": {
+    "basePower": 200
+   },
+   "maxMove": {
+    "basePower": 150
    }
   },
   "drainingkiss": {
@@ -3070,6 +3316,37 @@
     "basePower": 100
    }
   },
+  "lusterpurge": {
+   "kind": "Move",
+   "id": "lusterpurge",
+   "name": "Luster Purge",
+   "flags": {},
+   "type": "Psychic",
+   "category": "Special",
+   "secondaries": true,
+   "basePower": 95,
+   "zMove": {
+    "basePower": 175
+   },
+   "maxMove": {
+    "basePower": 130
+   }
+  },
+  "magmastorm": {
+   "kind": "Move",
+   "id": "magmastorm",
+   "name": "Magma Storm",
+   "flags": {},
+   "type": "Fire",
+   "category": "Special",
+   "basePower": 100,
+   "zMove": {
+    "basePower": 180
+   },
+   "maxMove": {
+    "basePower": 130
+   }
+  },
   "makeitrain": {
    "kind": "Move",
    "id": "makeitrain",
@@ -3106,6 +3383,24 @@
     "basePower": 140
    }
   },
+  "mistball": {
+   "kind": "Move",
+   "id": "mistball",
+   "name": "Mist Ball",
+   "flags": {
+    "bullet": 1
+   },
+   "type": "Psychic",
+   "category": "Special",
+   "secondaries": true,
+   "basePower": 95,
+   "zMove": {
+    "basePower": 175
+   },
+   "maxMove": {
+    "basePower": 130
+   }
+  },
   "mistyexplosion": {
    "kind": "Move",
    "id": "mistyexplosion",
@@ -3138,6 +3433,23 @@
     "basePower": 130
    }
   },
+  "muddywater": {
+   "kind": "Move",
+   "id": "muddywater",
+   "name": "Muddy Water",
+   "flags": {},
+   "type": "Water",
+   "target": "allAdjacentFoes",
+   "category": "Special",
+   "secondaries": true,
+   "basePower": 90,
+   "zMove": {
+    "basePower": 175
+   },
+   "maxMove": {
+    "basePower": 130
+   }
+  },
   "nightshade": {
    "kind": "Move",
    "id": "nightshade",
@@ -3151,6 +3463,23 @@
    },
    "maxMove": {
     "basePower": 100
+   }
+  },
+  "orderup": {
+   "kind": "Move",
+   "id": "orderup",
+   "name": "Order Up",
+   "flags": {
+    "pulse": 1
+   },
+   "type": "Dragon",
+   "category": "Physical",
+   "basePower": 80,
+   "zMove": {
+    "basePower": 160
+   },
+   "maxMove": {
+    "basePower": 130
    }
   },
   "overheat": {
@@ -3564,15 +3893,6 @@
     "basePower": 140
    }
   },
-  "spore": {
-   "kind": "Move",
-   "id": "spore",
-   "name": "Spore",
-   "flags": {},
-   "category": "Status",
-   "type": "Grass",
-   "basePower": 0
-  },
   "steelbeam": {
    "kind": "Move",
    "id": "steelbeam",
@@ -3746,6 +4066,22 @@
    "basePower": 75,
    "zMove": {
     "basePower": 140
+   },
+   "maxMove": {
+    "basePower": 130
+   }
+  },
+  "triattack": {
+   "kind": "Move",
+   "id": "triattack",
+   "name": "Tri Attack",
+   "flags": {},
+   "type": "Normal",
+   "category": "Special",
+   "secondaries": true,
+   "basePower": 80,
+   "zMove": {
+    "basePower": 160
    },
    "maxMove": {
     "basePower": 130
@@ -4496,6 +4832,28 @@
     "Clefable-Mega"
    ]
   },
+  "cobalion": {
+   "kind": "Species",
+   "id": "cobalion",
+   "name": "Cobalion",
+   "baseStats": {
+    "hp": 91,
+    "atk": 90,
+    "def": 129,
+    "spa": 90,
+    "spd": 72,
+    "spe": 108
+   },
+   "types": [
+    "Steel",
+    "Fighting"
+   ],
+   "weightkg": 250,
+   "gender": "N",
+   "abilities": {
+    "0": "Justified"
+   }
+  },
   "cofagrigus": {
    "kind": "Species",
    "id": "cofagrigus",
@@ -4514,6 +4872,26 @@
    "weightkg": 76.5,
    "abilities": {
     "0": "Mummy"
+   }
+  },
+  "dondozo": {
+   "kind": "Species",
+   "id": "dondozo",
+   "name": "Dondozo",
+   "baseStats": {
+    "hp": 150,
+    "atk": 100,
+    "def": 115,
+    "spa": 65,
+    "spd": 65,
+    "spe": 35
+   },
+   "types": [
+    "Water"
+   ],
+   "weightkg": 220,
+   "abilities": {
+    "0": "Unaware"
    }
   },
   "dragalge": {
@@ -4786,7 +5164,8 @@
     "0": "Sand Veil"
    },
    "otherFormes": [
-    "Garchomp-Mega"
+    "Garchomp-Mega",
+    "Garchomp-Mega-Z"
    ]
   },
   "gardevoir": {
@@ -5013,6 +5392,7 @@
     "0": "Torrent"
    },
    "otherFormes": [
+    "Greninja-Bond",
     "Greninja-Mega"
    ]
   },
@@ -5131,6 +5511,52 @@
    "otherFormes": [
     "Hawlucha-Mega"
    ]
+  },
+  "heatran": {
+   "kind": "Species",
+   "id": "heatran",
+   "name": "Heatran",
+   "baseStats": {
+    "hp": 91,
+    "atk": 90,
+    "def": 106,
+    "spa": 130,
+    "spd": 106,
+    "spe": 77
+   },
+   "types": [
+    "Fire",
+    "Steel"
+   ],
+   "weightkg": 430,
+   "abilities": {
+    "0": "Flash Fire"
+   },
+   "otherFormes": [
+    "Heatran-Mega"
+   ]
+  },
+  "heatranmega": {
+   "kind": "Species",
+   "id": "heatranmega",
+   "name": "Heatran-Mega",
+   "baseStats": {
+    "hp": 91,
+    "atk": 120,
+    "def": 106,
+    "spa": 175,
+    "spd": 141,
+    "spe": 67
+   },
+   "types": [
+    "Fire",
+    "Steel"
+   ],
+   "weightkg": 570,
+   "abilities": {
+    "0": "Water Compaction"
+   },
+   "baseSpecies": "Heatran"
   },
   "heracrossmega": {
    "kind": "Species",
@@ -5300,6 +5726,77 @@
     "0": "Bulletproof"
    }
   },
+  "latiasmega": {
+   "kind": "Species",
+   "id": "latiasmega",
+   "name": "Latias-Mega",
+   "baseStats": {
+    "hp": 80,
+    "atk": 100,
+    "def": 120,
+    "spa": 140,
+    "spd": 150,
+    "spe": 110
+   },
+   "types": [
+    "Dragon",
+    "Psychic"
+   ],
+   "weightkg": 52,
+   "gender": "F",
+   "abilities": {
+    "0": "Levitate"
+   },
+   "baseSpecies": "Latias"
+  },
+  "latios": {
+   "kind": "Species",
+   "id": "latios",
+   "name": "Latios",
+   "baseStats": {
+    "hp": 80,
+    "atk": 90,
+    "def": 80,
+    "spa": 130,
+    "spd": 110,
+    "spe": 110
+   },
+   "types": [
+    "Dragon",
+    "Psychic"
+   ],
+   "weightkg": 60,
+   "gender": "M",
+   "abilities": {
+    "0": "Levitate"
+   },
+   "otherFormes": [
+    "Latios-Mega"
+   ]
+  },
+  "latiosmega": {
+   "kind": "Species",
+   "id": "latiosmega",
+   "name": "Latios-Mega",
+   "baseStats": {
+    "hp": 80,
+    "atk": 130,
+    "def": 100,
+    "spa": 160,
+    "spd": 120,
+    "spe": 110
+   },
+   "types": [
+    "Dragon",
+    "Psychic"
+   ],
+   "weightkg": 70,
+   "gender": "M",
+   "abilities": {
+    "0": "Levitate"
+   },
+   "baseSpecies": "Latios"
+  },
   "lopunnymega": {
    "kind": "Species",
    "id": "lopunnymega",
@@ -5343,7 +5840,8 @@
     "0": "Steadfast"
    },
    "otherFormes": [
-    "Lucario-Mega"
+    "Lucario-Mega",
+    "Lucario-Mega-Z"
    ]
   },
   "lucariomega": {
@@ -5834,6 +6332,27 @@
     "0": "Water Absorb"
    }
   },
+  "porygonz": {
+   "kind": "Species",
+   "id": "porygonz",
+   "name": "Porygon-Z",
+   "baseStats": {
+    "hp": 85,
+    "atk": 80,
+    "def": 70,
+    "spa": 135,
+    "spd": 75,
+    "spe": 90
+   },
+   "types": [
+    "Normal"
+   ],
+   "weightkg": 34,
+   "gender": "N",
+   "abilities": {
+    "0": "Adaptability"
+   }
+  },
   "primarina": {
    "kind": "Species",
    "id": "primarina",
@@ -5901,6 +6420,69 @@
     "0": "Surge Surfer"
    },
    "baseSpecies": "Raichu"
+  },
+  "regidrago": {
+   "kind": "Species",
+   "id": "regidrago",
+   "name": "Regidrago",
+   "baseStats": {
+    "hp": 200,
+    "atk": 100,
+    "def": 50,
+    "spa": 100,
+    "spd": 50,
+    "spe": 80
+   },
+   "types": [
+    "Dragon"
+   ],
+   "weightkg": 200,
+   "gender": "N",
+   "abilities": {
+    "0": "Dragon's Maw"
+   }
+  },
+  "regieleki": {
+   "kind": "Species",
+   "id": "regieleki",
+   "name": "Regieleki",
+   "baseStats": {
+    "hp": 80,
+    "atk": 100,
+    "def": 50,
+    "spa": 100,
+    "spd": 50,
+    "spe": 200
+   },
+   "types": [
+    "Electric"
+   ],
+   "weightkg": 145,
+   "gender": "N",
+   "abilities": {
+    "0": "Transistor"
+   }
+  },
+  "regigigas": {
+   "kind": "Species",
+   "id": "regigigas",
+   "name": "Regigigas",
+   "baseStats": {
+    "hp": 110,
+    "atk": 160,
+    "def": 110,
+    "spa": 80,
+    "spd": 110,
+    "spe": 100
+   },
+   "types": [
+    "Normal"
+   ],
+   "weightkg": 420,
+   "gender": "N",
+   "abilities": {
+    "0": "Slow Start"
+   }
   },
   "rotomheat": {
    "kind": "Species",
@@ -6168,6 +6750,100 @@
     "0": "Flame Body"
    }
   },
+  "tatsugiri": {
+   "kind": "Species",
+   "id": "tatsugiri",
+   "name": "Tatsugiri",
+   "baseStats": {
+    "hp": 68,
+    "atk": 50,
+    "def": 60,
+    "spa": 120,
+    "spd": 95,
+    "spe": 82
+   },
+   "types": [
+    "Dragon",
+    "Water"
+   ],
+   "weightkg": 8,
+   "abilities": {
+    "0": "Commander"
+   },
+   "otherFormes": [
+    "Tatsugiri-Curly-Mega",
+    "Tatsugiri-Droopy",
+    "Tatsugiri-Droopy-Mega",
+    "Tatsugiri-Stretchy",
+    "Tatsugiri-Stretchy-Mega"
+   ]
+  },
+  "tatsugiricurlymega": {
+   "kind": "Species",
+   "id": "tatsugiricurlymega",
+   "name": "Tatsugiri-Curly-Mega",
+   "baseStats": {
+    "hp": 68,
+    "atk": 65,
+    "def": 90,
+    "spa": 135,
+    "spd": 125,
+    "spe": 92
+   },
+   "types": [
+    "Dragon",
+    "Water"
+   ],
+   "weightkg": 24,
+   "abilities": {
+    "0": "Special Order"
+   },
+   "baseSpecies": "Tatsugiri"
+  },
+  "tatsugiridroopy": {
+   "kind": "Species",
+   "id": "tatsugiridroopy",
+   "name": "Tatsugiri-Droopy",
+   "baseStats": {
+    "hp": 68,
+    "atk": 50,
+    "def": 60,
+    "spa": 120,
+    "spd": 95,
+    "spe": 82
+   },
+   "types": [
+    "Dragon",
+    "Water"
+   ],
+   "weightkg": 8,
+   "abilities": {
+    "0": "Commander"
+   },
+   "baseSpecies": "Tatsugiri"
+  },
+  "tatsugiridroopymega": {
+   "kind": "Species",
+   "id": "tatsugiridroopymega",
+   "name": "Tatsugiri-Droopy-Mega",
+   "baseStats": {
+    "hp": 68,
+    "atk": 65,
+    "def": 90,
+    "spa": 135,
+    "spd": 125,
+    "spe": 92
+   },
+   "types": [
+    "Dragon",
+    "Water"
+   ],
+   "weightkg": 24,
+   "abilities": {
+    "0": "Special Order"
+   },
+   "baseSpecies": "Tatsugiri"
+  },
   "taurospaldeaaqua": {
    "kind": "Species",
    "id": "taurospaldeaaqua",
@@ -6235,6 +6911,28 @@
     "0": "Intimidate"
    },
    "baseSpecies": "Tauros"
+  },
+  "terrakion": {
+   "kind": "Species",
+   "id": "terrakion",
+   "name": "Terrakion",
+   "baseStats": {
+    "hp": 91,
+    "atk": 129,
+    "def": 90,
+    "spa": 72,
+    "spd": 90,
+    "spe": 108
+   },
+   "types": [
+    "Rock",
+    "Fighting"
+   ],
+   "weightkg": 260,
+   "gender": "N",
+   "abilities": {
+    "0": "Justified"
+   }
   },
   "torkoal": {
    "kind": "Species",
@@ -6492,6 +7190,26 @@
    "abilities": {
     "0": "Prankster"
    }
+  },
+  "zangoose": {
+   "kind": "Species",
+   "id": "zangoose",
+   "name": "Zangoose",
+   "baseStats": {
+    "hp": 73,
+    "atk": 115,
+    "def": 60,
+    "spa": 60,
+    "spd": 60,
+    "spe": 90
+   },
+   "types": [
+    "Normal"
+   ],
+   "weightkg": 40.3,
+   "abilities": {
+    "0": "Immunity"
+   }
   }
  },
  "species_names": [
@@ -6499,6 +7217,7 @@
   "Abomasnow-Mega",
   "Absol",
   "Absol-Mega",
+  "Absol-Mega-Z",
   "Aegislash-Blade",
   "Aegislash-Both",
   "Aegislash-Shield",
@@ -6517,6 +7236,7 @@
   "Appletun",
   "Araquanid",
   "Arbok",
+  "Arboliva",
   "Arcanine",
   "Arcanine-Hisui",
   "Archaludon",
@@ -6536,6 +7256,8 @@
   "Basculegion",
   "Basculegion-F",
   "Bastiodon",
+  "Baxcalibur",
+  "Baxcalibur-Mega",
   "Beartic",
   "Beedrill",
   "Beedrill-Mega",
@@ -6560,14 +7282,17 @@
   "Chesnaught-Mega",
   "Chimecho",
   "Chimecho-Mega",
+  "Cinderace",
   "Clawitzer",
   "Clefable",
   "Clefable-Mega",
+  "Cobalion",
   "Cofagrigus",
   "Conkeldurr",
   "Corviknight",
   "Crabominable",
   "Crabominable-Mega",
+  "Cryogonal",
   "Decidueye",
   "Decidueye-Hisui",
   "Dedenne",
@@ -6575,6 +7300,7 @@
   "Delphox-Mega",
   "Diggersby",
   "Ditto",
+  "Dondozo",
   "Dragalge",
   "Dragalge-Mega",
   "Dragapult",
@@ -6594,14 +7320,17 @@
   "Excadrill-Mega",
   "Falinks",
   "Falinks-Mega",
+  "Farfetch’d",
   "Farigiraf",
   "Feraligatr",
   "Feraligatr-Mega",
+  "Flamigo",
   "Flapple",
   "Flareon",
   "Floette-Eternal",
   "Floette-Mega",
   "Florges",
+  "Flygon",
   "Forretress",
   "Froslass",
   "Froslass-Mega",
@@ -6611,6 +7340,7 @@
   "Garbodor",
   "Garchomp",
   "Garchomp-Mega",
+  "Garchomp-Mega-Z",
   "Gardevoir",
   "Gardevoir-Mega",
   "Garganacl",
@@ -6623,6 +7353,9 @@
   "Glimmora",
   "Glimmora-Mega",
   "Gliscor",
+  "Gogoat",
+  "Golisopod",
+  "Golisopod-Mega",
   "Golurk",
   "Golurk-Mega",
   "Goodra",
@@ -6631,14 +7364,20 @@
   "Gourgeist-Large",
   "Gourgeist-Small",
   "Gourgeist-Super",
+  "Grafaiai",
+  "Grapploct",
   "Greninja",
+  "Greninja-Bond",
   "Greninja-Mega",
   "Grimmsnarl",
+  "Grumpig",
   "Gyarados",
   "Gyarados-Mega",
   "Hatterene",
   "Hawlucha",
   "Hawlucha-Mega",
+  "Heatran",
+  "Heatran-Mega",
   "Heliolisk",
   "Heracross",
   "Heracross-Mega",
@@ -6649,25 +7388,35 @@
   "Hydrapple",
   "Hydreigon",
   "Incineroar",
+  "Indeedee",
+  "Indeedee-F",
   "Infernape",
+  "Inteleon",
   "Jolteon",
   "Kangaskhan",
   "Kangaskhan-Mega",
+  "Kecleon",
   "Kingambit",
   "Kleavor",
   "Klefki",
   "Kommo-o",
   "Krookodile",
+  "Latias",
+  "Latias-Mega",
+  "Latios",
+  "Latios-Mega",
   "Leafeon",
   "Liepard",
   "Lopunny",
   "Lopunny-Mega",
   "Lucario",
   "Lucario-Mega",
+  "Lucario-Mega-Z",
   "Luxray",
   "Lycanroc",
   "Lycanroc-Dusk",
   "Lycanroc-Midnight",
+  "Mabosstiff",
   "Machamp",
   "Malamar",
   "Malamar-Mega",
@@ -6694,6 +7443,7 @@
   "Mimikyu-Busted",
   "Morpeko",
   "Morpeko-Hangry",
+  "Mr. Mime",
   "Mr. Rime",
   "Mudsdale",
   "Musharna",
@@ -6707,15 +7457,21 @@
   "Palafin-Hero",
   "Pangoro",
   "Passimian",
+  "Pawmot",
   "Pelipper",
+  "Perrserker",
+  "Persian",
+  "Persian-Alola",
   "Pidgeot",
   "Pidgeot-Mega",
   "Pikachu",
+  "Pincurchin",
   "Pinsir",
   "Pinsir-Mega",
   "Politoed",
   "Polteageist",
   "Polteageist-Antique",
+  "Porygon-Z",
   "Primarina",
   "Pyroar",
   "Pyroar-Mega",
@@ -6726,8 +7482,15 @@
   "Raichu-Mega-X",
   "Raichu-Mega-Y",
   "Rampardos",
+  "Regice",
+  "Regidrago",
+  "Regieleki",
+  "Regigigas",
+  "Regirock",
+  "Registeel",
   "Reuniclus",
   "Rhyperior",
+  "Rillaboom",
   "Roserade",
   "Rotom",
   "Rotom-Fan",
@@ -6738,6 +7501,8 @@
   "Runerigus",
   "Sableye",
   "Sableye-Mega",
+  "Salamence",
+  "Salamence-Mega",
   "Salazzle",
   "Samurott",
   "Samurott-Hisui",
@@ -6753,6 +7518,7 @@
   "Scrafty",
   "Scrafty-Mega",
   "Serperior",
+  "Seviper",
   "Sharpedo",
   "Sharpedo-Mega",
   "Simipour",
@@ -6760,6 +7526,7 @@
   "Simisear",
   "Sinistcha",
   "Sinistcha-Masterpiece",
+  "Sirfetch’d",
   "Skarmory",
   "Skarmory-Mega",
   "Skeledirge",
@@ -6772,6 +7539,10 @@
   "Sneasler",
   "Snorlax",
   "Spiritomb",
+  "Squawkabilly",
+  "Squawkabilly-Blue",
+  "Squawkabilly-White",
+  "Squawkabilly-Yellow",
   "Staraptor",
   "Staraptor-Mega",
   "Starmie",
@@ -6780,20 +7551,31 @@
   "Steelix-Mega",
   "Stunfisk",
   "Stunfisk-Galar",
+  "Swalot",
   "Swampert",
   "Swampert-Mega",
   "Sylveon",
   "Talonflame",
+  "Tatsugiri",
+  "Tatsugiri-Curly-Mega",
+  "Tatsugiri-Droopy",
+  "Tatsugiri-Droopy-Mega",
+  "Tatsugiri-Stretchy",
+  "Tatsugiri-Stretchy-Mega",
   "Tauros",
   "Tauros-Paldea-Aqua",
   "Tauros-Paldea-Blaze",
   "Tauros-Paldea-Combat",
+  "Terrakion",
+  "Thievul",
   "Tinkaton",
   "Torkoal",
   "Torterra",
   "Toucannon",
   "Toxapex",
   "Toxicroak",
+  "Toxtricity",
+  "Toxtricity-Low-Key",
   "Trevenant",
   "Tsareena",
   "Typhlosion",
@@ -6809,6 +7591,7 @@
   "Victreebel",
   "Victreebel-Mega",
   "Vileplume",
+  "Virizion",
   "Vivillon",
   "Vivillon-Fancy",
   "Vivillon-Pokeball",
@@ -6816,7 +7599,9 @@
   "Watchog",
   "Weavile",
   "Whimsicott",
+  "Wigglytuff",
   "Wyrdeer",
+  "Zangoose",
   "Zoroark",
   "Zoroark-Hisui"
  ]

@@ -22,7 +22,7 @@ from ..domain.moves import MoveInfo, move_key, resolve_learnset_key
 from ..services.items_catalog_service import load_items_catalog
 from ..services.move_catalog_service import load_move_catalog
 from ..services.species_catalog_service import load_species_catalog
-from ..domain.species import SpeciesInfo, resolve_species_key
+from ..domain.species import SpeciesInfo, resolve_species_key, showdown_id
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 
@@ -156,12 +156,19 @@ class Catalogs:
 
     @cached_property
     def _mega_form_by_stone(self) -> dict[tuple[str, str], str]:
-        """(base species id, lowercased stone name) -> the mega form that stone unlocks."""
+        """(species or form showdown id, lowercased stone name) -> the mega form that stone unlocks."""
         index: dict[tuple[str, str], str] = {}
         for base_id, forms in self._mega_forms_by_base.items():
             for s in forms:
-                if s.required_item:
-                    index.setdefault((base_id, s.required_item.strip().lower()), s.canonical_id)
+                if not s.required_item:
+                    continue
+                stone = s.required_item.strip().lower()
+                if s.battle_only:
+                    index.setdefault((showdown_id(s.battle_only), stone), s.canonical_id)
+                if not s.battle_only or showdown_id(s.battle_only) == base_id:
+                    index[(base_id, stone)] = s.canonical_id
+                else:
+                    index.setdefault((base_id, stone), s.canonical_id)
         return index
 
     def form_choices_for(self, canonical_id: str | None) -> list[tuple[str, str]]:
@@ -201,7 +208,15 @@ class Catalogs:
         species = self.species_for(species_canonical_id)
         if species is None:
             return None
-        return self._mega_form_by_stone.get((species.base_species_id, item_name.strip().lower()))
+        stone = item_name.strip().lower()
+        hit = self._mega_form_by_stone.get((species.showdown_id, stone))
+        if hit is not None:
+            return hit
+        if species.is_mega and species.battle_only:
+            hit = self._mega_form_by_stone.get((showdown_id(species.battle_only), stone))
+            if hit is not None:
+                return hit
+        return self._mega_form_by_stone.get((species.base_species_id, stone))
 
     @cached_property
     def items_by_name(self) -> dict[str, ItemRecord]:

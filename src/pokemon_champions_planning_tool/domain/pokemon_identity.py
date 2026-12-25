@@ -4,19 +4,42 @@ import re
 """Canonical Pokemon naming helpers."""
 
 
+_FORM_MEGA_DISPLAY_NAMES: dict[str, str] = {
+    "tatsugiri-curly-mega": "Mega Tatsugiri (Curly)",
+    "tatsugiri-droopy-mega": "Mega Tatsugiri (Droopy)",
+    "tatsugiri-stretchy-mega": "Mega Tatsugiri (Stretchy)",
+    "meowstic-m-mega": "Mega Meowstic (Male)",
+    "meowstic-f-mega": "Mega Meowstic (Female)",
+    "magearna-original-mega": "Mega Magearna (Original)",
+}
+
+_FORM_DISPLAY_NAMES: dict[str, str] = {
+    "tatsugiri-curly": "Tatsugiri (Curly)",
+    "tatsugiri-droopy": "Tatsugiri (Droopy)",
+    "tatsugiri-stretchy": "Tatsugiri (Stretchy)",
+    "greninja-bond": "Greninja (Battle Bond)",
+}
+
+
 def format_display_name(api_name):
     """Converts a PokéAPI identifier into a consistent display name."""
     if not api_name:
         return ""
 
-    if api_name.endswith("-mega-x"):
-        return f"Mega {api_name.removesuffix('-mega-x').title()} X"
-    if api_name.endswith("-mega-y"):
-        return f"Mega {api_name.removesuffix('-mega-y').title()} Y"
-    if api_name.endswith("-mega-z"):   # Champions' Z Megas (Garchomp, Absol…)
-        return f"Mega {api_name.removesuffix('-mega-z').title()} Z"
-    if api_name.endswith("-mega"):
-        return f"Mega {api_name.removesuffix('-mega').title()}"
+    lowered = api_name.strip().lower()
+    if lowered in _FORM_MEGA_DISPLAY_NAMES:
+        return _FORM_MEGA_DISPLAY_NAMES[lowered]
+    if lowered in _FORM_DISPLAY_NAMES:
+        return _FORM_DISPLAY_NAMES[lowered]
+
+    if lowered.endswith("-mega-x"):
+        return f"Mega {lowered.removesuffix('-mega-x').title()} X"
+    if lowered.endswith("-mega-y"):
+        return f"Mega {lowered.removesuffix('-mega-y').title()} Y"
+    if lowered.endswith("-mega-z"):   # Champions' Z Megas (Garchomp, Absol…)
+        return f"Mega {lowered.removesuffix('-mega-z').title()} Z"
+    if lowered.endswith("-mega"):
+        return f"Mega {lowered.removesuffix('-mega').title()}"
 
     regional_labels = {
         "alola": "Alolan",
@@ -158,6 +181,28 @@ _SPECIES_ALIAS_MAP: dict[str, str] = {
     "oinkologne-male": "oinkologne",
     "oinkologne (male)": "oinkologne",
     "oinkologne ♂": "oinkologne",
+    # Regulation M-D multi-form & hyphenated species
+    "tatsugiri curly": "tatsugiri",
+    "tatsugiri-curly": "tatsugiri",
+    "curly tatsugiri": "tatsugiri",
+    "tatsugiri droopy": "tatsugiri-droopy",
+    "tatsugiri-droopy": "tatsugiri-droopy",
+    "droopy tatsugiri": "tatsugiri-droopy",
+    "tatsugiri stretchy": "tatsugiri-stretchy",
+    "tatsugiri-stretchy": "tatsugiri-stretchy",
+    "stretchy tatsugiri": "tatsugiri-stretchy",
+    "mega tatsugiri": "tatsugiri-curly-mega",
+    "mega tatsugiri curly": "tatsugiri-curly-mega",
+    "mega tatsugiri droopy": "tatsugiri-droopy-mega",
+    "mega tatsugiri stretchy": "tatsugiri-stretchy-mega",
+    "ash greninja": "greninja-bond",
+    "ash-greninja": "greninja-bond",
+    "greninja bond": "greninja-bond",
+    "greninja-bond": "greninja-bond",
+    "greninja battle bond": "greninja-bond",
+    "porygon z": "porygon-z",
+    "porygon-z": "porygon-z",
+    "porygonz": "porygon-z",
 }
 
 
@@ -278,7 +323,7 @@ def format_api_name(pokemon_name: str) -> str:
         return ""
 
     if words[0] == "mega":
-        if len(words) == 3 and words[2] in ["x", "y"]:
+        if len(words) == 3 and words[2] in ["x", "y", "z"]:
             return f"{words[1]}-mega-{words[2]}"
         if len(words) == 2:
             return f"{words[1]}-mega"
@@ -296,7 +341,7 @@ def format_api_name(pokemon_name: str) -> str:
 
 
 _CHAMPIONS_REG_RE = re.compile(
-    r"(?:\b(?:REG(?:ULATION)?|CHAMPIONS|VGC)[\s.-]*)M-?([A-Za-z])\b|\bM-([A-Za-z])\b|\bM([B-Db-d])\b",
+    r"(?:\b(?:REG(?:ULATION)?(?:\s+SET)?|CHAMPIONS|VGC)[\s.-]*)M-?([A-Za-z])\b|\bM-([A-Za-z])\b|\bM([B-Db-d])\b",
     re.IGNORECASE,
 )
 _SV_REG_RE = re.compile(r"\bREG(?:ULATION)?[\s.]*(?:SET\s+)?([A-Ha-h])\b", re.IGNORECASE)
@@ -309,6 +354,55 @@ REGULATION_MC_SPECIES: frozenset[str] = frozenset({
     "rillaboom", "salamence", "sirfetchd", "squawkabilly", "swalot",
     "thievul", "toxtricity", "toxtricity-low-key", "wigglytuff",
 })
+
+# Species newly introduced / legal in Champions Regulation M-D (v1.3.0, Dec 2026)
+REGULATION_MD_SPECIES: frozenset[str] = frozenset({
+    "cobalion", "cryogonal", "dondozo", "flamigo", "flygon",
+    "grafaiai", "greninja-bond", "grumpig", "heatran", "kecleon",
+    "latias", "latios", "porygon", "porygon2", "porygon-z",
+    "regice", "regidrago", "regieleki", "regigigas", "regirock",
+    "registeel", "seviper", "shroodle", "spoink", "tatsugiri",
+    "tatsugiri-curly", "tatsugiri-droopy", "tatsugiri-stretchy",
+    "terrakion", "trapinch", "vibrava", "virizion", "zangoose",
+})
+
+CHAMPIONS_REGULATION_RANK: dict[str, int] = {
+    "Regulation M-A": 1,
+    "Regulation M-B": 2,
+    "Regulation M-C": 3,
+    "Regulation M-D": 4,
+}
+
+
+def infer_roster_regulation(
+    stored_format: str | None,
+    tournament_name: str | None,
+    species_ids: Iterable[str],
+) -> str | None:
+    """Promote an unspecified or older Champions regulation when rosters carry newer species.
+
+    Never overrides an explicit regulation in ``tournament_name``, and never demotes a newer
+    stored regulation (e.g. an M-D tournament whose rosters carry M-C staples like Rillaboom).
+    """
+    if tournament_name and _CHAMPIONS_REG_RE.search(tournament_name):
+        return None
+    normalized: set[str] = set()
+    for raw in species_ids:
+        if not raw:
+            continue
+        clean = raw.strip().lower()
+        normalized.add(clean)
+        normalized.add(base_canonical_id(clean))
+    if normalized & REGULATION_MD_SPECIES:
+        inferred = "Regulation M-D"
+    elif normalized & REGULATION_MC_SPECIES:
+        inferred = "Regulation M-C"
+    else:
+        return None
+    stored_rank = CHAMPIONS_REGULATION_RANK.get((stored_format or "").strip(), 0)
+    if CHAMPIONS_REGULATION_RANK[inferred] > stored_rank:
+        return inferred
+    return None
 
 
 def normalize_format_regulation(raw_format: str, tournament_name: str | None = None) -> str:
@@ -379,8 +473,12 @@ def classify_battle_format(tournament_name: str | None, raw_format: str | None =
     return "doubles"
 
 
-_MEGA_SUFFIX_RE = re.compile(r"-mega(-[xy])?$")
+_MEGA_SUFFIX_RE = re.compile(r"-mega(-[xyz])?$")
 _BATTLE_ONLY_SUFFIXES = ("-gmax", "-primal", "-eternamax")
+_DEFAULT_FORM_MEGA_STEMS: dict[str, str] = {
+    "tatsugiri-curly": "tatsugiri",
+    "meowstic-m": "meowstic",
+}
 
 
 @lru_cache(maxsize=4096)
@@ -391,11 +489,53 @@ def base_canonical_id(canonical_id: str | None) -> str:
     they are different Pokémon to own, whereas a Mega is the base species plus a stone.
     """
     cid = (canonical_id or "").lower().strip()
+    was_mega = bool(_MEGA_SUFFIX_RE.search(cid))
     cid = _MEGA_SUFFIX_RE.sub("", cid)
     for suffix in _BATTLE_ONLY_SUFFIXES:
         if cid.endswith(suffix):
             cid = cid[: -len(suffix)]
+    if was_mega and cid in _DEFAULT_FORM_MEGA_STEMS:
+        return _DEFAULT_FORM_MEGA_STEMS[cid]
     return cid
+
+
+_REDACTED_ROSTER_VALUES: frozenset[str] = frozenset({
+    "x", "xx", "xxx", "redacted", "none", "no", "no item", "no ability", "no move",
+    "na", "n/a", "null", "unknown", "?", "-", "--", "tbd",
+})
+
+
+def clean_roster_field(raw: str | None) -> str | None:
+    """Strip redacted/placeholder values ('x', 'No Item', 'REDACTED', 1–2 char junk) from tournament decklists."""
+    if not raw:
+        return None
+    cleaned = str(raw).strip()
+    if len(cleaned) <= 2 or cleaned.lower() in _REDACTED_ROSTER_VALUES:
+        return None
+    return cleaned
+
+
+def stone_matches_species(target_species: str | None, holder_species: str | None) -> bool:
+    """True when a Mega Stone targeting ``target_species`` may be held by ``holder_species``.
+
+    Multi-form species share a base species name on the stone (e.g. Tatsugirinite targets
+    ``tatsugiri`` and works on ``tatsugiri-droopy`` and ``tatsugiri-stretchy``; Meowsticite
+    works on ``meowstic-f``), while distinct hyphenated species (``porygon-z`` vs ``porygon``)
+    do not match.
+    """
+    target = (target_species or "").strip().lower()
+    holder = (holder_species or "").strip().lower()
+    if not target or not holder:
+        return False
+    if holder == target:
+        return True
+    holder_base = base_canonical_id(holder)
+    if holder_base == target:
+        return True
+    if holder_base not in _HYPHENATED_SPECIES and "-" in holder_base:
+        if holder_base.split("-", 1)[0] == target:
+            return True
+    return False
 
 
 # Showdown canonical slug -> PokéAPI variety slug for endpoints that differ

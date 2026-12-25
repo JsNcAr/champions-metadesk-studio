@@ -10,6 +10,7 @@ import flet as ft
 
 from ...components import ActiveFilterChip
 from ...components.inputs import SEARCH_FIELD_STYLE
+from ....domain.formats import DEFAULT_REGULATION
 from ...tasks import Debouncer
 from ...theme import TYPE_ORDER, Layout, Motion, Palette, Radius, Space, alpha, on_type_color, type_color
 from ...theme import STAT_COLORS, STAT_LABELS, STAT_ORDER
@@ -124,7 +125,7 @@ class BoxToolbar(ft.Column):
         }
         self._sort = ft.PopupMenuButton(content=_menu_chip(ft.Icons.SORT, self._sort_label), items=list(self._sort_items.values()), tooltip="Sort by")
         self._available_regulations: list[str] = []
-        self._latest_regulation: str = "Regulation M-C"
+        self._latest_regulation: str = DEFAULT_REGULATION
         self._reg_label = ft.Text("Latest", theme_style=ft.TextThemeStyle.LABEL_LARGE, color=Palette.ON_SURFACE)
         self._reg_menu = ft.PopupMenuButton(
             content=_menu_chip(ft.Icons.CALENDAR_MONTH, self._reg_label),
@@ -132,7 +133,7 @@ class BoxToolbar(ft.Column):
             tooltip="Tournament regulation for usage ranking",
             visible=False,
         )
-        self.set_available_regulations([], "Regulation M-C")
+        self.set_available_regulations([], DEFAULT_REGULATION)
         self._direction = ft.IconButton(
             icon=ft.Icons.ARROW_UPWARD,
             icon_size=20,
@@ -384,7 +385,7 @@ class BoxToolbar(ft.Column):
 
     def set_available_regulations(self, regulations: list[str], latest: str) -> None:
         self._available_regulations = regulations or [latest]
-        self._latest_regulation = latest or "Regulation M-C"
+        self._latest_regulation = latest or DEFAULT_REGULATION
         items: list[ft.PopupMenuItem] = [
             ft.PopupMenuItem(
                 content=ft.Text(f"Latest ({self._latest_regulation})"),

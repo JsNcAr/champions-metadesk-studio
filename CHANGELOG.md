@@ -12,6 +12,14 @@ for the headings and style.
 
 ### Added
 
+- **Regulation M-D.** Pokémon Champions v1.3.0's species, Mega Evolutions (Mega Heatran, Mega
+  Latias, Mega Latios, and Curly/Droopy/Stretchy Mega Tatsugiri), held items (`Choice Band`,
+  `Choice Specs`, `Assault Vest`, `Weakness Policy`, `Flame Orb`, `Toxic Orb`, `Adrenaline Orb`,
+  `Mirror Herb` and the four new Mega Stones), moves and damage-calculator mechanics (`Special
+  Order`, `Toxic Boost`, `Transistor`, `Dragon's Maw`, `Download`, `Slow Start`, `Storm Drain`,
+  `Dragon Energy`, `Crush Grip`, `Order Up`, and the persistent Flash Fire side boost) are now
+  supported, and **Regulation M-D** is the new default across formats, tournament sync, Box
+  usage sorting, and Calc.
 - **Install help with every release.** Each GitHub release now ends with an Installing
   section that explains the Windows and macOS first-launch warnings (the builds aren't
   code-signed yet), and lists the archives' checksums in `SHA256SUMS.txt`. The release
@@ -42,6 +50,15 @@ for the headings and style.
 
 ### Fixed
 
+- **Player names on Asian Premier Ball League and Victory Road events.** Events that list
+  players without a parenthesized handle (such as Singapore, Taiwan, Malaysia and Hong Kong
+  Premier Ball Leagues, plus players with single-letter handles or two-column Grand Challenge
+  tables) now extract the player's real name instead of `"Unknown Player"`, and existing
+  `"Unknown Player"` rows are repaired in-place without re-downloading their team pastes.
+- **Redacted tournament decklists no longer break Calc's opponent sweep.** Closed-teamsheet
+  entries from Limitless (`x Nature`, `@ x`, `- x`, `No Item`) and typo/non-English natures
+  are now cleaned on sync, during database upgrade and in Calc presets, and background worker
+  callbacks after closing the window no longer print un-awaited coroutine warnings.
 - **Downloaded builds keep your data in your user folder.** On Windows and Linux the app kept
   its database, preferences and sprites in whatever folder it was started from, so a
   different shortcut showed an empty app, and a read-only folder (such as Program Files)

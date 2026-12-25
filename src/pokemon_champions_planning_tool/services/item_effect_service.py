@@ -11,6 +11,7 @@ import math
 
 from ..domain.entities.item import Item
 from ..domain.entities.pokemon_stats import PokemonStats
+from ..domain.pokemon_identity import stone_matches_species
 from ..infrastructure.database.models import ItemRecord
 
 
@@ -105,7 +106,7 @@ def validate_item_assignment(
             warning, warning_short = "Mega Evolution is not part of this team's format.", "No Mega here"
     elif target_species:
         normalized_species = (species_name or "").strip().lower()
-        if normalized_species and target_species.lower() != normalized_species:
+        if normalized_species and not stone_matches_species(target_species, normalized_species):
             # Mismatch: Red error blocks form unlock
             error = f"{display_name} can only be held by {target_species.title()}."
             error_short = "Wrong stone"

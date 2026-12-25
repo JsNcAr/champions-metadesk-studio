@@ -60,7 +60,9 @@ def build_description(d: dict, attacker: Mon, defender: Mon) -> str:
     if d.get("isSwitching"):
         out += "switching boosted "
     if d.get("isCharge"):
-        out += "Charge boosted "
+        out += "Charged "
+    if d.get("isFireBoost"):
+        out += "Flash Fire boosted "
     out += f"{d['moveName']} "
     if d.get("moveBP") and d.get("moveType"):
         out += f"({fmt(d['moveBP'])} BP {d['moveType']}) "

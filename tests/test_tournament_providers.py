@@ -271,3 +271,36 @@ class TestVictoryRoadDivisions(unittest.TestCase):
           <table>{_standings_row(1, "Sena", "bbbb1111")}</table>
         </body></html>"""
         self.assertIsNone(self._fetch(html), "nothing Masters-eligible remains")
+
+    def test_plain_names_single_char_handles_and_two_column_rows(self):
+        """Asian PBL plain names, 1-char handles, and two-column Grand Challenge rows never fall back to Unknown Player."""
+        html = """
+        <html><body>
+          <h2>Teams and results</h2>
+          <table>
+            <tr>
+              <td>1</td><td>4-1</td><td><img alt="SGP"/></td><td><b>Jude Lee</b></td>
+              <td>2027&nbsp;Worlds</td><td><a href="https://www.vrpastes.com/WKC2L7ah">Team</a></td>
+            </tr>
+            <tr>
+              <td>2</td><td>&#8211;</td><td></td><td>Maurizio D&#8217;Andrea</td>
+              <td>&#8211;</td><td><a href="https://www.vrpastes.com/jhMD5AIo">Team</a></td>
+            </tr>
+            <tr>
+              <td>5</td><td>10-1</td><td></td><td>Joji Kaieda ( S )</td>
+              <td>280 CP $1,000</td><td><a href="https://vrpastes.com/ehDaCS6l">Team</a></td>
+            </tr>
+            <tr>
+              <td>7</td><td>1761.0</td><td></td><td>Luke Bowar ( Annabelle )</td><td>52&nbsp;CP</td><td>&nbsp;</td><td>&nbsp;</td>
+              <td>15</td><td>1732.6</td><td></td><td><b>Patrick Connors</b></td><td>25&nbsp;CP</td>
+              <td><a href="https://vrpastes.com/1mVaDIUV">Team</a></td>
+            </tr>
+          </table>
+        </body></html>
+        """
+        standings = VictoryRoadProvider()._parse_standings_from_html(html)
+        by_id = {s.paste_id: (s.placement, s.player_name) for s in standings}
+        self.assertEqual(by_id["WKC2L7ah"], (1, "Jude Lee"))
+        self.assertEqual(by_id["jhMD5AIo"], (2, "Maurizio D’Andrea"))
+        self.assertEqual(by_id["ehDaCS6l"], (5, "Joji Kaieda"))
+        self.assertEqual(by_id["1mVaDIUV"], (15, "Patrick Connors"))

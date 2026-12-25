@@ -58,6 +58,32 @@ def safe_update(control: ft.Control | None) -> None:
         pass
 
 
+def page_alive(page: ft.Page) -> bool:
+    """True when ``page`` still has a live UI session and event loop (always True on test stubs)."""
+    if not isinstance(page, ft.Page):
+        return True
+    try:
+        conn = page.session.connection
+        loop = getattr(conn, "loop", None)
+        return conn is not None and loop is not None and not loop.is_closed()
+    except Exception:  # noqa: BLE001 - destroyed session raises RuntimeError
+        return False
+
+
+def safe_run_task(page: ft.Page, handler: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """Schedule ``handler`` on ``page`` if its session is still alive; drop quietly on shutdown.
+
+    Flet's ``page.run_task`` evaluates ``handler(*args)`` *before* ``self.session``, so calling it
+    after the window closes instantiates an un-awaited coroutine and raises ``RuntimeError``.
+    """
+    if not page_alive(page):
+        return None
+    try:
+        return page.run_task(handler, *args, **kwargs)
+    except RuntimeError:
+        return None
+
+
 def run_in_background(
     page: ft.Page,
     work: Callable[[], T],
@@ -114,9 +140,9 @@ def run_in_background(
             result = work()
         except BaseException as exc:  # noqa: BLE001 - surfaced through on_error
             log.error("Background task %s failed", name, exc_info=exc)
-            page.run_task(_finish, None, exc)
+            safe_run_task(page, _finish, None, exc)
         else:
-            page.run_task(_finish, result, None)
+            safe_run_task(page, _finish, result, None)
 
     page.run_thread(_worker)
 
@@ -150,7 +176,7 @@ def open_url(page: ft.Page, url: str) -> None:
     async def _open() -> None:
         await ft.UrlLauncher().launch_url(url)
 
-    page.run_task(_open)
+    safe_run_task(page, _open)
 
 
 def skip_auto_update() -> None:
@@ -199,7 +225,7 @@ class Debouncer(Generic[T]):
             if generation == self._generation:
                 self._fn(value)
 
-        self._page.run_task(_fire)
+        safe_run_task(self._page, _fire)
 
     def cancel(self) -> None:
         self._generation += 1

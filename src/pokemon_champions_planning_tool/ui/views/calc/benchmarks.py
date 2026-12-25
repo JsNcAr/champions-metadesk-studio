@@ -53,7 +53,7 @@ class Benchmarks:
 
 
 def _cur_hp(p: PokemonState, species: SpeciesInfo) -> int:
-    max_hp = champions_stats(species.stats, p.points, p.nature if p.nature != "hardy" else None).hp
+    max_hp = champions_stats(species.stats, p.points, None).hp
     return max(1, min(max_hp, round(max_hp * p.hp_pct / 100)))
 
 

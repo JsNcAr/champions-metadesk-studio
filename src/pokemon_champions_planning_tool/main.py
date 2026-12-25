@@ -79,6 +79,10 @@ def refresh_catalogues(session) -> set[str]:
     if _startup_check_due(session, "startup.champions_checked_at"):
         if sync_champions_catalog_on_startup(session).get("added"):
             changed.add("champions")
+            from pokemon_champions_planning_tool.services.mega_evolution_service import sync_all_champions_megas_on_startup
+
+            if sync_all_champions_megas_on_startup(session).get("added"):
+                changed.add("megas")
     if _startup_check_due(session, "startup.items_checked_at"):
         if sync_items_catalog(session).get("status") == "synced":
             changed.add("items")

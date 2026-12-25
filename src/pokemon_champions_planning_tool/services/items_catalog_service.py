@@ -46,12 +46,30 @@ def check_items_catalog_staleness(session: Session) -> bool:
 
     is_stale = remote_count != local_count
     if not is_stale:
-        # Items synced before icons came from Showdown's sheet: sync once more to fill them.
+        # Items synced before icons came from Showdown's sheet, or before multi-form / Z
+        # Mega Stones were mapped (Tatsugirinite, Meowsticite, Greninjite, Absolite Z…):
+        # sync once more to fill them.
+        existing_rows = repo.list_all()
         spritenums = provider.item_spritenums()
-        missing = [r for r in repo.list_all() if not r.sprite_url and r.canonical_id.replace("-", "") in spritenums]
+        missing = [r for r in existing_rows if not r.sprite_url and r.canonical_id.replace("-", "") in spritenums]
         if missing:
             log.info(f"Items: {len(missing)} items have no icon yet; re-syncing to add them.")
             return True
+        fetch_megas = getattr(getattr(provider, "_showdown", None), "fetch_mega_stone_mappings", None)
+        mega_mappings = fetch_megas() if callable(fetch_megas) else {}
+        if mega_mappings:
+            for r in existing_rows:
+                compact = r.canonical_id.replace("-", "")
+                info = mega_mappings.get(compact)
+                if info and (r.target_species != info["species"] or r.target_form != info["form"]):
+                    log.info("Items: Mega Stone '%s' metadata changed; re-syncing.", r.canonical_id)
+                    return True
+                if compact in ("absolitez", "garchompitez", "lucarionitez") and not r.canonical_id.endswith("-z"):
+                    log.info("Items: Z Mega Stone slug '%s' needs hyphenation; re-syncing.", r.canonical_id)
+                    return True
+                if r.canonical_id in ("adrenalineorb", "normalgem"):
+                    log.info("Items: Item slug '%s' needs hyphenation; re-syncing.", r.canonical_id)
+                    return True
     if is_stale:
         log.info("Items: Showdown reports %s legal items, local DB has %s. Re-sync needed.", remote_count, local_count)
     return is_stale

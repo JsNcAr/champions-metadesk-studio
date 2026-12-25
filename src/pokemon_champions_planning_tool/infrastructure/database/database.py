@@ -84,7 +84,7 @@ from sqlalchemy import text
 _DB_INITIALIZED: set[str] = set()
 
 
-CURRENT_SCHEMA_VERSION = 12   # 12: teams.format_id
+CURRENT_SCHEMA_VERSION = 15   # 15: re-queue Victory Road events with 'Unknown Player' rows for in-place name repair
 
 
 def initialize_database(database_filename: str = DEFAULT_DATABASE_FILENAME):
@@ -197,6 +197,7 @@ def initialize_database(database_filename: str = DEFAULT_DATABASE_FILENAME):
             _backfill_member_points(conn)
             _remediate_tournament_regulations(conn)
             _remediate_tournament_battle_formats(conn)
+            _remediate_redacted_roster_fields(conn)
             _migrate_canonical_aliases(conn)
             try:
                 conn.execute(text(f"PRAGMA user_version = {CURRENT_SCHEMA_VERSION};"))
@@ -422,13 +423,18 @@ def _remediate_tournament_regulations(conn) -> None:
     """Remediate misclassified tournament regulations in the tournaments table.
 
     Corrects tournaments where:
-    1. The tournament title explicitly indicates a Champions regulation (e.g. M-C, M-B, Reg MC, etc.)
+    1. The tournament title explicitly indicates a Champions regulation (e.g. M-D, M-C, M-B, Reg MC)
        that disagrees with the stored format_regulation.
-    2. Tournaments on or after 2026-09-09 whose rosters contain species exclusive to Regulation M-C
-       (e.g., Golisopod, Sirfetch'd, Toxtricity Low-Key, Wigglytuff, Grapploct, etc.).
+    2. Tournaments on or after 2026-12-01 whose rosters contain species exclusive to Regulation M-D
+       (e.g., Heatran, Latios, Dondozo, Tatsugiri, Porygon-Z) — promoted without demoting newer labels.
+    3. Tournaments on or after 2026-09-09 whose rosters contain species introduced in Regulation M-C
+       (e.g., Golisopod, Sirfetch'd, Rillaboom, Indeedee) — promoted only from older/CUSTOM labels,
+       never demoting Regulation M-D tournaments.
     """
     from pokemon_champions_planning_tool.domain.pokemon_identity import (
+        CHAMPIONS_REGULATION_RANK,
         REGULATION_MC_SPECIES,
+        REGULATION_MD_SPECIES,
         _CHAMPIONS_REG_RE,
     )
 
@@ -453,30 +459,36 @@ def _remediate_tournament_regulations(conn) -> None:
                 if expected_fmt != stored_fmt:
                     corrections[tid] = expected_fmt
 
-    # Check for Champions tournaments on or after 2026-09-09 with Regulation M-C species in their rosters
-    try:
-        mc_candidates = [
-            tid for tid, name, dt, stored_fmt, gp in rows
-            if gp != "Scarlet & Violet"
-            and stored_fmt != "Regulation M-C"
-            and tid not in corrections
-            and str(dt) >= "2026-09-09"
-            and not (name and _CHAMPIONS_REG_RE.search(name))
-        ]
-        if mc_candidates:
-            quoted_mc = ", ".join(f"'{s}'" for s in REGULATION_MC_SPECIES)
-            q_stmt = f"""
-                SELECT DISTINCT tt.tournament_id
-                FROM tournament_teams tt
-                JOIN tournament_team_members m ON tt.tournament_team_id = m.tournament_team_id
-                WHERE (m.canonical_id IN ({quoted_mc}) OR m.base_canonical_id IN ({quoted_mc}))
-            """
-            roster_mc_tids = {row[0] for row in conn.execute(text(q_stmt)).fetchall()}
-            for tid in mc_candidates:
-                if tid in roster_mc_tids:
-                    corrections[tid] = "Regulation M-C"
-    except Exception:
-        pass
+    # Promote Champions tournaments (without explicit regulation in title) from roster species,
+    # checking Regulation M-D first and never demoting a higher regulation rank.
+    for target_reg, min_date, species_set in (
+        ("Regulation M-D", "2026-12-01", REGULATION_MD_SPECIES),
+        ("Regulation M-C", "2026-09-09", REGULATION_MC_SPECIES),
+    ):
+        target_rank = CHAMPIONS_REGULATION_RANK[target_reg]
+        try:
+            candidates = [
+                tid for tid, name, dt, stored_fmt, gp in rows
+                if gp != "Scarlet & Violet"
+                and tid not in corrections
+                and CHAMPIONS_REGULATION_RANK.get((stored_fmt or "").strip(), 0) < target_rank
+                and str(dt) >= min_date
+                and not (name and _CHAMPIONS_REG_RE.search(name))
+            ]
+            if candidates:
+                quoted = ", ".join(f"'{s}'" for s in species_set)
+                q_stmt = f"""
+                    SELECT DISTINCT tt.tournament_id
+                    FROM tournament_teams tt
+                    JOIN tournament_team_members m ON tt.tournament_team_id = m.tournament_team_id
+                    WHERE (m.canonical_id IN ({quoted}) OR m.base_canonical_id IN ({quoted}))
+                """
+                matched_tids = {row[0] for row in conn.execute(text(q_stmt)).fetchall()}
+                for tid in candidates:
+                    if tid in matched_tids:
+                        corrections[tid] = target_reg
+        except Exception:
+            pass
 
     if not corrections:
         return
@@ -520,6 +532,62 @@ def _remediate_tournament_battle_formats(conn) -> None:
             conn.execute(text("UPDATE tournaments SET battle_format = 'doubles' WHERE tournament_id = :id"), {"id": tid})
     if singles_ids or doubles_ids:
         conn.commit()
+
+
+def _remediate_redacted_roster_fields(conn) -> None:
+    """Clean redacted ('x', 'No Item', 'REDACTED') and typo/Spanish nature values on stored tournament rosters."""
+    from pokemon_champions_planning_tool.domain.pokemon_identity import clean_roster_field
+    from pokemon_champions_planning_tool.domain.stat_calc import normalize_nature
+
+    changed = False
+    try:
+        distinct_natures = [
+            row[0]
+            for row in conn.execute(
+                text("SELECT DISTINCT nature FROM tournament_team_members WHERE nature IS NOT NULL")
+            ).fetchall()
+        ]
+        for raw_nat in distinct_natures:
+            canon = normalize_nature(raw_nat)
+            if canon != raw_nat:
+                conn.execute(
+                    text("UPDATE tournament_team_members SET nature = :canon WHERE nature = :raw"),
+                    {"canon": canon, "raw": raw_nat},
+                )
+                changed = True
+
+        for col in ("item", "ability"):
+            distinct_vals = [
+                row[0]
+                for row in conn.execute(
+                    text(f"SELECT DISTINCT {col} FROM tournament_team_members WHERE {col} IS NOT NULL")
+                ).fetchall()
+            ]
+            for raw_val in distinct_vals:
+                if clean_roster_field(raw_val) is None:
+                    conn.execute(
+                        text(f"UPDATE tournament_team_members SET {col} = NULL WHERE {col} = :raw"),
+                        {"raw": raw_val},
+                    )
+                    changed = True
+
+        # Re-queue Victory Road events that stored 'Unknown Player' before plain-name parsing existed;
+        # _sync_victory_road repairs player_name in-place without re-downloading existing pastes.
+        conn.execute(text(
+            "UPDATE tournaments SET standings_synced = 0 "
+            "WHERE tournament_id LIKE 'vr-%' "
+            "AND EXISTS (SELECT 1 FROM tournament_teams tt WHERE tt.tournament_id = tournaments.tournament_id AND tt.player_name = 'Unknown Player')"
+        ))
+
+        # Always clear cached preset builds when migrating so sanitized sets rebuild cleanly.
+        conn.execute(text("DELETE FROM app_state WHERE key LIKE 'cache_preset_builds_%'"))
+        conn.commit()
+    except Exception:
+        if changed:
+            try:
+                conn.commit()
+            except Exception:
+                pass
 
 
 def _migrate_canonical_aliases(conn) -> None:

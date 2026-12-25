@@ -56,7 +56,7 @@ def get_final_speed(pokemon: Mon, field: FieldState, side: SideState) -> int:
     speed = of32(poke_round((speed * chain_mods(mods, 410, 131172)) / 4096))
     if pokemon.has_status("par") and not pokemon.has_ability("Quick Feet"):
         speed = math.floor(of32(speed * 50) / 100)
-    speed = min(10000, speed)
+    speed = min(999, speed)
     return max(0, int(speed))
 
 
@@ -130,6 +130,49 @@ def check_intimidate(source: Mon, target: Mon) -> None:
             target.boosts["atk"] = max(-6, target.boosts["atk"] - 1)
         if target.has_ability("Competitive"):
             target.boosts["spa"] = min(6, target.boosts["spa"] + 2)
+
+
+def check_download(source: Mon, target: Mon, wonder_room: bool = False) -> None:
+    if source.has_ability("Download"):
+        d = target.stats["def"]
+        s = target.stats["spd"]
+        if wonder_room:
+            d, s = s, d
+        if s <= d:
+            source.boosts["spa"] = min(6, source.boosts["spa"] + 1)
+        else:
+            source.boosts["atk"] = min(6, source.boosts["atk"] + 1)
+
+
+def check_entry_boost_abilities(source: Mon) -> None:
+    if source.has_ability("Intrepid Sword") and source.ability_on:
+        source.boosts["atk"] = min(6, source.boosts["atk"] + 1)
+    elif source.has_ability("Dauntless Shield") and source.ability_on:
+        source.boosts["def"] = min(6, source.boosts["def"] + 1)
+    elif source.has_ability("Embody Aspect (Teal)") and source.named("Ogerpon-Teal-Tera"):
+        source.boosts["spe"] = min(6, source.boosts["spe"] + 1)
+    elif source.has_ability("Embody Aspect (Hearthflame)") and source.named("Ogerpon-Hearthflame-Tera"):
+        source.boosts["atk"] = min(6, source.boosts["atk"] + 1)
+    elif source.has_ability("Embody Aspect (Wellspring)") and source.named("Ogerpon-Wellspring-Tera"):
+        source.boosts["spd"] = min(6, source.boosts["spd"] + 1)
+    elif source.has_ability("Embody Aspect (Cornerstone)") and source.named("Ogerpon-Cornerstone-Tera"):
+        source.boosts["def"] = min(6, source.boosts["def"] + 1)
+    elif source.has_ability("Special Order"):
+        source.boosts["spa"] = min(6, source.boosts["spa"] + 1)
+
+
+def check_seed_boost(pokemon: Mon, field: FieldState) -> None:
+    if not pokemon.item:
+        return
+    if field.terrain and "Seed" in pokemon.item and " " in pokemon.item:
+        terrain_seed = pokemon.item.split(" ", 1)[0]
+        if field.has_terrain(terrain_seed):
+            stat = "def" if terrain_seed in ("Grassy", "Electric") else "spd"
+            if pokemon.has_ability("Contrary"):
+                pokemon.boosts[stat] = max(-6, pokemon.boosts[stat] - 1)
+            else:
+                pokemon.boosts[stat] = min(6, pokemon.boosts[stat] + 1)
+            pokemon.item = ""
 
 
 def check_infiltrator(pokemon: Mon, affected_side: SideState) -> None:

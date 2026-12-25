@@ -1,7 +1,7 @@
 """Battle formats and the generation mechanics they allow.
 
 A format is the rule set a team is built for: singles or doubles, which regulations it
-covers, and which generation mechanics exist in it. Champions' Regulations M-A to M-C
+covers, and which generation mechanics exist in it. Champions' Regulations M-A to M-D
 have Mega Evolution and nothing else, so the team builder shows no Terastallization,
 Z-Move or Dynamax controls for them. Custom formats (see ``ui/formats.py``) switch
 mechanics on for other rule sets.
@@ -47,7 +47,7 @@ class Format:
     name: str
     game_type: str = "doubles"                              # "doubles" | "singles"
     mechanics: frozenset[Mechanic] = frozenset()
-    regulations: tuple[str, ...] = ()                        # normalised labels, e.g. "Regulation M-C"
+    regulations: tuple[str, ...] = ()                        # normalised labels, e.g. "Regulation M-D"
     one_mega_per_team: bool = True
     item_clause: bool = True                                 # no two Pokémon hold the same item
     builtin: bool = False
@@ -82,12 +82,13 @@ class Format:
         )
 
 
-CHAMPIONS_REGULATIONS = ("Regulation M-A", "Regulation M-B", "Regulation M-C")
+DEFAULT_REGULATION = "Regulation M-D"
+CHAMPIONS_REGULATIONS = ("Regulation M-A", "Regulation M-B", "Regulation M-C", "Regulation M-D")
 
 BUILTIN_FORMATS: tuple[Format, ...] = (
-    Format("champions-reg-m", "Champions · Regulations M-A to M-C", "doubles", frozenset({Mechanic.MEGA}), CHAMPIONS_REGULATIONS,
+    Format("champions-reg-m", "Champions · Regulations M-A to M-D", "doubles", frozenset({Mechanic.MEGA}), CHAMPIONS_REGULATIONS,
            builtin=True, description="Official Pokémon Champions doubles: level 50, stat points, Mega Evolution, one Mega per team."),
-    Format("champions-reg-m-singles", "Champions · Regulations M-A to M-C (Singles)", "singles", frozenset({Mechanic.MEGA}), CHAMPIONS_REGULATIONS,
+    Format("champions-reg-m-singles", "Champions · Regulations M-A to M-D (Singles)", "singles", frozenset({Mechanic.MEGA}), CHAMPIONS_REGULATIONS,
            builtin=True, description="The same rules, played one against one."),
 )
 DEFAULT_FORMAT_ID = BUILTIN_FORMATS[0].format_id
@@ -110,6 +111,6 @@ def custom_copy(base: Format, format_id: str, name: str) -> Format:
 
 
 __all__ = [
-    "BUILTIN_FORMATS", "CHAMPIONS_REGULATIONS", "DEFAULT_FORMAT_ID", "Format", "GAME_TYPES", "MECHANICS", "Mechanic", "MechanicInfo",
+    "BUILTIN_FORMATS", "CHAMPIONS_REGULATIONS", "DEFAULT_FORMAT_ID", "DEFAULT_REGULATION", "Format", "GAME_TYPES", "MECHANICS", "Mechanic", "MechanicInfo",
     "builtin_format", "custom_copy", "format_for_regulation",
 ]

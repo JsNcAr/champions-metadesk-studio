@@ -151,8 +151,8 @@ def get_champions_legal_slugs() -> set[str]:
 def get_mega_stone_mappings() -> dict[str, dict[str, str]]:
     """Returns {showdown_slug: {species, form, mega_stone_name}} for all Mega Stones.
 
-    Example:
-        {"charizarditex": {"species": "charizard", "form": "mega-x", "mega_stone_name": "Charizard-Mega-X"}}
+    Handles both single-entry stones (``megaStone: { "Heatran": "Heatran-Mega" }``) and
+    multi-form stones (``Tatsugirinite``, ``Meowsticite``, ``Greninjite``).
     """
     base_text = _fetch_base_items_ts()
     if not base_text:
@@ -161,31 +161,41 @@ def get_mega_stone_mappings() -> dict[str, dict[str, str]]:
     blocks = _extract_item_blocks(base_text)
     mappings: dict[str, dict[str, str]] = {}
 
-    # megaStone has the form: megaStone: { "Species": "Species-Mega-Form" }
-    mega_stone_pattern = re.compile(
-        r'megaStone:\s*\{\s*"([^"]+)":\s*"([^"]+)"\s*\}'
-    )
+    mega_block_pattern = re.compile(r"megaStone:\s*\{([^}]+)\}")
+    pair_pattern = re.compile(r'"([^"]+)":\s*"([^"]+)"')
 
     for slug, body in blocks.items():
-        m = mega_stone_pattern.search(body)
-        if m:
-            species_raw = m.group(1)   # e.g. "Charizard"
-            form_raw = m.group(2)       # e.g. "Charizard-Mega-X"
+        block_match = mega_block_pattern.search(body)
+        if not block_match:
+            continue
+        pairs = pair_pattern.findall(block_match.group(1))
+        if not pairs:
+            continue
 
-            species_slug = species_raw.lower()
-            lower_form = form_raw.lower()
-            if lower_form.endswith("-mega-x"):
-                form_slug = "mega-x"
-            elif lower_form.endswith("-mega-y"):
-                form_slug = "mega-y"
-            else:
-                form_slug = "mega"
+        species_raw, form_raw = pairs[0]
+        # Normalise form-qualified keys ("Greninja-Bond", "Tatsugiri-Droopy") to the base
+        # species ("greninja", "tatsugiri") when the first entry isn't already the bare base.
+        species_slug = species_raw.lower()
+        for cand_species, _cand_form in pairs:
+            if "-" not in cand_species:
+                species_slug = cand_species.lower()
+                break
 
-            mappings[slug] = {
-                "species": species_slug,
-                "form": form_slug,
-                "mega_stone_name": form_raw,
-            }
+        lower_form = form_raw.lower()
+        if lower_form.endswith("-mega-x"):
+            form_slug = "mega-x"
+        elif lower_form.endswith("-mega-y"):
+            form_slug = "mega-y"
+        elif lower_form.endswith("-mega-z"):
+            form_slug = "mega-z"
+        else:
+            form_slug = "mega"
+
+        mappings[slug] = {
+            "species": species_slug,
+            "form": form_slug,
+            "mega_stone_name": form_raw,
+        }
 
     return mappings
 

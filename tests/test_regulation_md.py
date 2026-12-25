@@ -23,6 +23,7 @@ from pokemon_champions_planning_tool.domain.moves import MoveInfo, MoveMechanics
 from pokemon_champions_planning_tool.domain.pokemon_identity import (
     REGULATION_MD_SPECIES,
     base_canonical_id,
+    clean_roster_field,
     format_api_name,
     format_display_name,
     get_showdown_sprite_slug,
@@ -30,7 +31,11 @@ from pokemon_champions_planning_tool.domain.pokemon_identity import (
     normalize_format_regulation,
     stone_matches_species,
 )
-from pokemon_champions_planning_tool.infrastructure.database.database import _remediate_tournament_regulations
+from pokemon_champions_planning_tool.domain.stat_calc import normalize_nature
+from pokemon_champions_planning_tool.infrastructure.database.database import (
+    _remediate_redacted_roster_fields,
+    _remediate_tournament_regulations,
+)
 from pokemon_champions_planning_tool.infrastructure.database.models import (
     ItemRecord,
     MegaEvolutionRecord,
@@ -415,6 +420,106 @@ export const Items = {
             entry = BoxEntry(pokemon=Pokemon(canonical_id=form_cid, display_name="Tatsugiri", stats=stats))
             slot = SlotModel(position=1, entry=entry, megas=megas_records)
             self.assertEqual(TeamStore._mega_form_for(slot, stone_rec), expected_mega)
+
+
+class TestConsoleErrorRegressions(unittest.TestCase):
+    def test_redacted_limitless_rosters_and_typo_natures_never_crash_sweep(self):
+        from pokemon_champions_planning_tool.services.showdown_service import parse_showdown_text
+        from pokemon_champions_planning_tool.services.tournament_service import TournamentBuild, TournamentService
+
+        # 1. Nature normalizer and roster field cleaner
+        self.assertEqual(normalize_nature("Adamant"), "adamant")
+        self.assertEqual(normalize_nature("adament"), "adamant")
+        self.assertEqual(normalize_nature("Modesta"), "modest")
+        self.assertEqual(normalize_nature("firme"), "adamant")
+        self.assertIsNone(normalize_nature("x"))
+        self.assertIsNone(normalize_nature("REDACTED"))
+        self.assertIsNone(clean_roster_field("x"))
+        self.assertIsNone(clean_roster_field("No Item"))
+        self.assertEqual(clean_roster_field("Detect"), "Detect")
+
+        # 2. Showdown parser consumes 'x Nature' without splitting the slot into a fake species
+        parsed = parse_showdown_text("Absol @ x\nAbility: Pressure\nLevel: 50\nx Nature\n- Detect\n- x\n- x\n- x")
+        self.assertEqual(len(parsed.slots), 1)
+        self.assertEqual(parsed.slots[0].species_name, "Absol")
+        self.assertIsNone(parsed.slots[0].nature)
+        self.assertEqual(parsed.slots[0].moves[0], "Detect")
+
+        # 3. DB remediation + CalcStore.compute_sweep tolerate dirty cached/stored builds ('nature': 'x')
+        engine = create_engine("sqlite:///:memory:")
+        SQLModel.metadata.create_all(engine)
+        self.addCleanup(engine.dispose)
+
+        with Session(engine) as session:
+            t = TournamentRecord(tournament_id="t1", name="Cup", format_regulation="Regulation M-D", battle_format="doubles")
+            session.add(t)
+            team = TournamentTeamRecord(tournament_id="t1", player_name="p", placement=1, standing_label="1st", showdown_text="Absol")
+            session.add(team)
+            session.commit()
+            session.refresh(team)
+            session.add(TournamentTeamMemberRecord(
+                tournament_team_id=team.tournament_team_id, slot_position=1,
+                canonical_id="absol", base_canonical_id="absol", species_name="Absol",
+                nature="x", item="No Item", ability="x", moves=["Detect", "x"],
+            ))
+            TournamentRepository(session).set_cached_preset_builds("doubles", {
+                "absol": {"canonical_id": "absol", "moves": ["Detect", "x"], "nature": "x", "item": "x", "ability": "x"},
+            })
+            # Even BEFORE DB remediation runs, common_builds_by_species rejects dirty cached nature='x'
+            builds = TournamentService(session).common_builds_by_species(battle_format="doubles")
+            self.assertIsNone(builds["absol"].nature)
+            self.assertIsNone(builds["absol"].item)
+            self.assertEqual(builds["absol"].moves, ["Detect"])
+
+        with engine.connect() as conn:
+            _remediate_redacted_roster_fields(conn)
+
+        with Session(engine) as session:
+            member = session.exec(TournamentRepository(session).session.bind and __import__("sqlmodel").select(TournamentTeamMemberRecord)).first()
+            self.assertIsNone(member.nature)
+            self.assertIsNone(member.item)
+            self.assertIsNone(member.ability)
+
+        # Direct CalcStore sweep with an uncleaned preset build ('nature': 'x') also succeeds cleanly
+        from pokemon_champions_planning_tool.infrastructure.database.models import SpeciesRecord
+        from pokemon_champions_planning_tool.services.species_catalog_service import _to_info
+
+        sp_by_cid = {}
+        for sid, cid, name, types in (("heatran", "heatran", "Heatran", ["Fire", "Steel"]), ("absol", "absol", "Absol", ["Dark"])):
+            sp_by_cid[cid] = _to_info(SpeciesRecord(
+                showdown_id=sid, canonical_id=cid, name=name, dex_number=1, base_species_id=sid, forme=None,
+                types=types, hp=90, attack=100, defense=80, special_attack=130, special_defense=80, speed=77,
+                abilities=["Pressure"], hidden_ability=None, weightkg=50.0, gender=None,
+                required_item=None, battle_only=None, is_mega=False, is_legal=True,
+            ))
+        moves = {"flamethrower": MoveInfo("flamethrower", "Flamethrower", "fire", "special", 90, 100, 15, 0, "normal", "", True, MoveMechanics(secondaries=True))}
+        calc = CalcStore(Catalogs(species_by_canonical=sp_by_cid, moves_by_id=moves), session_factory=None)
+        calc.load()
+        calc._preset_builds = {"absol": TournamentBuild("absol", ["flamethrower", "x"], nature="x", item="x", ability="x")}
+        calc.load_species("left", "heatran")
+        calc.set_move("left", 0, "Flamethrower")
+        sweep = calc.compute_sweep()
+        self.assertEqual(len(sweep), 2)
+
+    def test_safe_run_task_drops_callbacks_on_closed_flet_page_without_unawaited_coroutine_warning(self):
+        import warnings
+        import flet as ft
+        from pokemon_champions_planning_tool.ui.tasks import safe_run_task
+
+        # An unattached ft.Page has a destroyed/absent weakref session, reproducing post-close worker callbacks.
+        dead_page = ft.Page.__new__(ft.Page)
+        dead_page._Page__session = lambda: None
+
+        async def _callback(x: int) -> int:
+            return x + 1
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", RuntimeWarning)
+            self.assertIsNone(safe_run_task(dead_page, _callback, 41))
+            import gc
+            gc.collect()
+        runtime_warnings = [w for w in caught if issubclass(w.category, RuntimeWarning)]
+        self.assertEqual(runtime_warnings, [])
 
 
 if __name__ == "__main__":

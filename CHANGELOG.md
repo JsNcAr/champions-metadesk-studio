@@ -50,6 +50,10 @@ for the headings and style.
 
 ### Fixed
 
+- **Redacted tournament decklists no longer break Calc's opponent sweep.** Closed-teamsheet
+  entries from Limitless (`x Nature`, `@ x`, `- x`, `No Item`) and typo/non-English natures
+  are now cleaned on sync, during database upgrade and in Calc presets, and background worker
+  callbacks after closing the window no longer print un-awaited coroutine warnings.
 - **Downloaded builds keep your data in your user folder.** On Windows and Linux the app kept
   its database, preferences and sprites in whatever folder it was started from, so a
   different shortcut showed an empty app, and a read-only folder (such as Program Files)

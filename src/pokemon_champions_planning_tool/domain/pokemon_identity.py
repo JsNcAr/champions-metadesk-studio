@@ -499,6 +499,22 @@ def base_canonical_id(canonical_id: str | None) -> str:
     return cid
 
 
+_REDACTED_ROSTER_VALUES: frozenset[str] = frozenset({
+    "x", "xx", "xxx", "redacted", "none", "no", "no item", "no ability", "no move",
+    "na", "n/a", "null", "unknown", "?", "-", "--", "tbd",
+})
+
+
+def clean_roster_field(raw: str | None) -> str | None:
+    """Strip redacted/placeholder values ('x', 'No Item', 'REDACTED', 1–2 char junk) from tournament decklists."""
+    if not raw:
+        return None
+    cleaned = str(raw).strip()
+    if len(cleaned) <= 2 or cleaned.lower() in _REDACTED_ROSTER_VALUES:
+        return None
+    return cleaned
+
+
 def stone_matches_species(target_species: str | None, holder_species: str | None) -> bool:
     """True when a Mega Stone targeting ``target_species`` may be held by ``holder_species``.
 

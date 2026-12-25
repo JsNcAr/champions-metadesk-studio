@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Iterable, Optional
 from uuid import UUID
 
 from ..domain.entities.pokemon_move import PokemonMove
-from ..domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, STAT_KEYS, format_points, points_from_evs, validate_points
+from ..domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, STAT_KEYS, format_points, normalize_nature, points_from_evs, validate_points
 
 if TYPE_CHECKING:
     from ..domain.entities.pokemon import Pokemon
@@ -331,7 +331,7 @@ def parse_showdown_text(paste_text: str) -> ParsedTeamResult:
 
     def _is_nature_line(line: str) -> bool:
         parts = line.strip().lower().split()
-        return len(parts) == 2 and parts[0] in _NATURE_NAMES and parts[1] == "nature"
+        return len(parts) == 2 and parts[1] == "nature"
 
     def _is_move_line(line: str) -> bool:
         return line.startswith("- ")
@@ -417,8 +417,13 @@ def parse_showdown_text(paste_text: str) -> ParsedTeamResult:
         if ll.startswith("shiny:"):
             _shiny = line.split(":", 1)[1].strip().lower() == "yes"
             continue
+        if ll.startswith("nature:"):
+            canon = normalize_nature(line.split(":", 1)[1].strip())
+            _nature = canon.capitalize() if canon else None
+            continue
         if _is_nature_line(line):
-            _nature = line.strip().split()[0].capitalize()
+            canon = normalize_nature(line.strip().split()[0])
+            _nature = canon.capitalize() if canon else None
             continue
 
         # If it is not a known property/move, treat it as a header for a new slot

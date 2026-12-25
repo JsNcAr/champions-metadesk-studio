@@ -428,18 +428,34 @@ class TournamentService:
 
     def common_builds_by_species(self, top_moves: int = 4, *, battle_format: str | None = "doubles") -> dict[str, TournamentBuild]:
         """Tournament build per species: top moves, most common nature, item, and ability."""
+        from ..domain.pokemon_identity import clean_roster_field
+        from ..domain.stat_calc import normalize_nature
+
         cached = self.repo.get_cached_preset_builds(battle_format)
         if cached is not None:
-            return {
-                cid: TournamentBuild(
+            dirty = False
+            out: dict[str, TournamentBuild] = {}
+            for cid, d in cached.items():
+                raw_nat = d.get("nature")
+                nat = normalize_nature(raw_nat)
+                raw_moves = list(d.get("moves", []))
+                clean_moves = [mc for mv in raw_moves if (mc := clean_roster_field(mv))]
+                raw_itm = d.get("item")
+                itm = clean_roster_field(raw_itm)
+                raw_ab = d.get("ability")
+                ab = clean_roster_field(raw_ab)
+                if nat != raw_nat or clean_moves != raw_moves or itm != raw_itm or ab != raw_ab:
+                    dirty = True
+                    break
+                out[cid] = TournamentBuild(
                     canonical_id=d.get("canonical_id", cid),
-                    moves=list(d.get("moves", []))[:top_moves],
-                    nature=d.get("nature"),
-                    item=d.get("item"),
-                    ability=d.get("ability"),
+                    moves=clean_moves[:top_moves],
+                    nature=nat,
+                    item=itm,
+                    ability=ab,
                 )
-                for cid, d in cached.items()
-            }
+            if not dirty:
+                return out
 
         moves_usage = self.repo.move_usage_all(battle_format=battle_format)
         natures_usage = self.repo.nature_usage_all(battle_format=battle_format)

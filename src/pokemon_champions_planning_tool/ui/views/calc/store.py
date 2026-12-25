@@ -24,8 +24,9 @@ from ....domain.damage.state import FieldState as EngineFieldState, Mon
 from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.pokemon_stats import PokemonStats
 from ....domain.formats import BUILTIN_FORMATS, CHAMPIONS_REGULATIONS, DEFAULT_REGULATION, Format, Mechanic
+from ....domain.pokemon_identity import clean_roster_field
 from ....domain.species import SpeciesInfo, canonical_id_from_showdown
-from ....domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, champions_stats, default_points_for_nature, points_total
+from ....domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, champions_stats, default_points_for_nature, normalize_nature, points_total
 from ....domain.type_chart import defensive_multiplier
 from ....infrastructure.database.database import get_session
 from ....infrastructure.database.repositories import BoxRepository
@@ -133,9 +134,10 @@ def engine_field(f: FieldState, *, attacker_is_left: bool) -> Field:
 
 
 def engine_pokemon(p: PokemonState, species: SpeciesInfo) -> CalcPokemon:
-    max_hp = champions_stats(species.stats, p.points, p.nature if p.nature != "hardy" else None).hp
+    nat = normalize_nature(p.nature)
+    max_hp = champions_stats(species.stats, p.points, nat if nat and nat != "hardy" else None).hp
     cur = max(1, min(max_hp, round(max_hp * p.hp_pct / 100)))
-    return pokemon_from_species(species, ability=p.ability, ability_on=p.ability_on, item=p.item, nature=p.nature, points=p.points, boosts=p.boosts,
+    return pokemon_from_species(species, ability=p.ability, ability_on=p.ability_on, item=p.item, nature=nat or "hardy", points=p.points, boosts=p.boosts,
                                 cur_hp=cur, status="" if p.status == "none" else p.status, allies_fainted=p.allies_fainted)
 
 
@@ -390,21 +392,22 @@ class CalcStore:
         base_cid = species.base_species_id if species else cid
         build = self.preset_builds().get(cid) or self.preset_builds().get(base_cid)
         if build is not None:
-            nature = (build.nature or "hardy").lower()
+            canon_nat = normalize_nature(build.nature)
+            nature = canon_nat or "hardy"
             points = default_points_for_nature(nature, species.stats if species else None)
-            four_moves = list(build.moves)[:4]
+            four_moves = [mc for mv in build.moves if (mc := clean_roster_field(mv))][:4]
             four_moves += [None] * (4 - len(four_moves))
-            item = build.item
+            item = clean_roster_field(build.item)
             if species and species.is_mega and species.required_item and not item:
                 item = species.required_item
             if species and species.is_mega and species.abilities:
                 ability = species.abilities[0]
             else:
-                ability = build.ability or (species.abilities[0] if species and species.abilities else None)
+                ability = clean_roster_field(build.ability) or (species.abilities[0] if species and species.abilities else None)
             if source:
-                src = f"{source} · {nature.title()}" if build.nature else source
+                src = f"{source} · {nature.title()}" if canon_nat else source
             else:
-                src = f"Tournament preset · {nature.title()}" if build.nature else "Tournament preset"
+                src = f"Tournament preset · {nature.title()}" if canon_nat else "Tournament preset"
             return PokemonState(
                 species=cid,
                 nature=nature,
@@ -1021,11 +1024,11 @@ class CalcStore:
         for species in legal_species:
             build = (builds.get(species.canonical_id) or builds.get(species.base_species_id)) if builds else None
             if build is not None:
-                their_moves = list(build.moves)[:4]
-                nature = (build.nature or "hardy").lower()
+                their_moves = [mc for mv in build.moves if (mc := clean_roster_field(mv))][:4]
+                nature = normalize_nature(build.nature) or "hardy"
                 points = default_points_for_nature(nature, species.stats)
-                item = build.item or (species.required_item if species.is_mega else None)
-                ability = species.abilities[0] if (species.is_mega and species.abilities) else (build.ability or (species.abilities[0] if species.abilities else None))
+                item = clean_roster_field(build.item) or (species.required_item if species.is_mega else None)
+                ability = species.abilities[0] if (species.is_mega and species.abilities) else (clean_roster_field(build.ability) or (species.abilities[0] if species.abilities else None))
                 four = list(their_moves) + [None] * (4 - len(their_moves))
                 defender = PokemonState(
                     species=species.canonical_id,

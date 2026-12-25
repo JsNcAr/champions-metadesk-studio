@@ -23,13 +23,13 @@ from uuid import UUID
 from sqlmodel import Session
 
 from ....domain.formats import Format, Mechanic
-from ....domain.pokemon_identity import get_pokemon_sprite_url, stone_matches_species
+from ....domain.pokemon_identity import clean_roster_field, get_pokemon_sprite_url, stone_matches_species
 from ....domain.team_roles import RoleMember
 from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.pokemon_move import PokemonMove
 from ....domain.entities.team import Team
 from ....domain.entities.team_member import TeamMember
-from ....domain.stat_calc import validate_points
+from ....domain.stat_calc import normalize_nature, validate_points
 from ....infrastructure.database.database import get_session
 from ....infrastructure.database.models import ItemRecord
 from ....infrastructure.database.repositories import BoxRepository, MatchupPlanRepository, MegaEvolutionRepository, TeamRepository
@@ -516,17 +516,20 @@ class TeamStore:
         if slot.member is None:
             return None
         previous = slot.member
-        moves = [PokemonMove(name=name) for name in list(build.moves)[:4]]
+        moves = [PokemonMove(name=mc) for name in list(build.moves) if (mc := clean_roster_field(name))][:4]
         moves += [PokemonMove(name="")] * (4 - len(moves))
         changes: dict[str, Any] = {"moveset": moves}
         if not moves_only:
-            if build.nature:
-                changes["nature"] = build.nature.capitalize()
-            if build.ability:
-                changes["ability"] = build.ability
+            canon_nat = normalize_nature(build.nature)
+            if canon_nat:
+                changes["nature"] = canon_nat.capitalize()
+            clean_ab = clean_roster_field(build.ability)
+            if clean_ab:
+                changes["ability"] = clean_ab
         self._update(position, **changes)
-        if not moves_only and build.item:
-            record = self.catalogs.item_for(build.item) or self.catalogs.item_for(build.item.lower().replace(" ", "-"))
+        clean_itm = clean_roster_field(build.item)
+        if not moves_only and clean_itm:
+            record = self.catalogs.item_for(clean_itm) or self.catalogs.item_for(clean_itm.lower().replace(" ", "-"))
             if record is not None:
                 self.set_item(position, record.canonical_id)
         return previous

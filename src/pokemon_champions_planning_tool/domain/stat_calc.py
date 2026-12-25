@@ -67,6 +67,81 @@ NATURES: dict[str, tuple[str | None, str | None]] = {
 
 NEUTRAL_NATURES: frozenset[str] = frozenset(n for n, (up, down) in NATURES.items() if up is None)
 
+# Common typos and non-English nature spellings seen in community tournament decklists.
+NATURE_ALIASES: dict[str, str] = {
+    "adament": "adamant",
+    "adamnt": "adamant",
+    "admant": "adamant",
+    "carefull": "careful",
+    "modeat": "modest",
+    "quite": "quiet",
+    # Spanish nature names
+    "fuerte": "hardy",
+    "hurana": "lonely",
+    "huraña": "lonely",
+    "hurano": "lonely",
+    "huraño": "lonely",
+    "audaz": "brave",
+    "firme": "adamant",
+    "picara": "naughty",
+    "pícara": "naughty",
+    "picaro": "naughty",
+    "pícaro": "naughty",
+    "osada": "bold",
+    "osado": "bold",
+    "docil": "docile",
+    "dócil": "docile",
+    "placida": "relaxed",
+    "plácida": "relaxed",
+    "placido": "relaxed",
+    "plácido": "relaxed",
+    "agitada": "impish",
+    "agitado": "impish",
+    "floja": "lax",
+    "flojo": "lax",
+    "miedosa": "timid",
+    "miedoso": "timid",
+    "activa": "hasty",
+    "activo": "hasty",
+    "seria": "serious",
+    "serio": "serious",
+    "alegre": "jolly",
+    "ingenua": "naive",
+    "ingenuo": "naive",
+    "modesta": "modest",
+    "modesto": "modest",
+    "afable": "mild",
+    "mansa": "quiet",
+    "manso": "quiet",
+    "quieta": "quiet",
+    "quieto": "quiet",
+    "timida": "bashful",
+    "tímida": "bashful",
+    "timido": "bashful",
+    "tímido": "bashful",
+    "alocada": "rash",
+    "alocado": "rash",
+    "serena": "calm",
+    "sereno": "calm",
+    "amable": "gentle",
+    "grosera": "sassy",
+    "grosero": "sassy",
+    "cauta": "careful",
+    "cauto": "careful",
+    "rara": "quirky",
+    "raro": "quirky",
+}
+
+
+def normalize_nature(nature: str | None) -> str | None:
+    """Return a canonical lowercase nature key ('adamant', 'timid', …), or None if invalid/redacted."""
+    if not nature:
+        return None
+    key = nature.strip().lower()
+    if key in NATURES:
+        return key
+    return NATURE_ALIASES.get(key)
+
 
 def nature_multiplier(nature: str | None, stat: str) -> float:
     """1.1 for the boosted stat, 0.9 for the hindered one, else 1.0.

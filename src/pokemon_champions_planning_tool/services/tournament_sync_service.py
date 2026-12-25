@@ -35,10 +35,12 @@ from ..config import (
 from ..domain.event_tier import classify_event_tier
 from ..domain.pokemon_identity import (
     base_canonical_id,
+    clean_roster_field,
     format_api_name,
     infer_roster_regulation,
     normalize_format_regulation,
 )
+from ..domain.stat_calc import normalize_nature
 from ..infrastructure.database.models import (
     TournamentRecord,
     TournamentTeamRecord,
@@ -377,10 +379,10 @@ def _sync_limitless(
                         canonical_id=canon_id,
                         species_name=m.display_name,
                         base_canonical_id=base_canonical_id(canon_id),
-                        moves=[mv for mv in m.moves if mv],
-                        nature=m.nature.lower() if m.nature else None,
-                        item=m.item,
-                        ability=m.ability,
+                        moves=[mc for mv in m.moves if (mc := clean_roster_field(mv))],
+                        nature=normalize_nature(m.nature),
+                        item=clean_roster_field(m.item),
+                        ability=clean_roster_field(m.ability),
                     )
                 )
 
@@ -693,7 +695,8 @@ def _sync_victory_road(
             members: list[TournamentTeamMemberRecord] = []
             for pos, (cid, sname) in enumerate(members_raw[:6], start=1):
                 slot = parsed_slots[pos - 1] if pos - 1 < len(parsed_slots) else None
-                m_moves = list(slot.moves) if (slot and slot.moves) else (member_moves[pos - 1] if pos - 1 < len(member_moves) else [])
+                raw_moves = list(slot.moves) if (slot and slot.moves) else (member_moves[pos - 1] if pos - 1 < len(member_moves) else [])
+                m_moves = [mc for mv in raw_moves if (mc := clean_roster_field(mv))]
                 members.append(
                     TournamentTeamMemberRecord(
                         slot_position=pos,
@@ -701,9 +704,9 @@ def _sync_victory_road(
                         species_name=sname,
                         base_canonical_id=base_canonical_id(cid),
                         moves=m_moves,
-                        nature=slot.nature.lower() if slot and slot.nature else None,
-                        item=slot.item_name if slot else None,
-                        ability=slot.ability_name if slot else None,
+                        nature=normalize_nature(slot.nature) if slot else None,
+                        item=clean_roster_field(slot.item_name) if slot else None,
+                        ability=clean_roster_field(slot.ability_name) if slot else None,
                     )
                 )
 

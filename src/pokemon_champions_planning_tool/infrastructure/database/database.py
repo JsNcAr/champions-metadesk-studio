@@ -84,7 +84,7 @@ from sqlalchemy import text
 _DB_INITIALIZED: set[str] = set()
 
 
-CURRENT_SCHEMA_VERSION = 13   # 13: Regulation M-D non-demoting tournament regulation remediation
+CURRENT_SCHEMA_VERSION = 14   # 14: sanitize redacted/typo tournament roster natures, items, abilities & preset cache
 
 
 def initialize_database(database_filename: str = DEFAULT_DATABASE_FILENAME):
@@ -197,6 +197,7 @@ def initialize_database(database_filename: str = DEFAULT_DATABASE_FILENAME):
             _backfill_member_points(conn)
             _remediate_tournament_regulations(conn)
             _remediate_tournament_battle_formats(conn)
+            _remediate_redacted_roster_fields(conn)
             _migrate_canonical_aliases(conn)
             try:
                 conn.execute(text(f"PRAGMA user_version = {CURRENT_SCHEMA_VERSION};"))
@@ -531,6 +532,54 @@ def _remediate_tournament_battle_formats(conn) -> None:
             conn.execute(text("UPDATE tournaments SET battle_format = 'doubles' WHERE tournament_id = :id"), {"id": tid})
     if singles_ids or doubles_ids:
         conn.commit()
+
+
+def _remediate_redacted_roster_fields(conn) -> None:
+    """Clean redacted ('x', 'No Item', 'REDACTED') and typo/Spanish nature values on stored tournament rosters."""
+    from pokemon_champions_planning_tool.domain.pokemon_identity import clean_roster_field
+    from pokemon_champions_planning_tool.domain.stat_calc import NATURES, normalize_nature
+
+    changed = False
+    try:
+        distinct_natures = [
+            row[0]
+            for row in conn.execute(
+                text("SELECT DISTINCT nature FROM tournament_team_members WHERE nature IS NOT NULL")
+            ).fetchall()
+        ]
+        for raw_nat in distinct_natures:
+            canon = normalize_nature(raw_nat)
+            if canon != raw_nat:
+                conn.execute(
+                    text("UPDATE tournament_team_members SET nature = :canon WHERE nature = :raw"),
+                    {"canon": canon, "raw": raw_nat},
+                )
+                changed = True
+
+        for col in ("item", "ability"):
+            distinct_vals = [
+                row[0]
+                for row in conn.execute(
+                    text(f"SELECT DISTINCT {col} FROM tournament_team_members WHERE {col} IS NOT NULL")
+                ).fetchall()
+            ]
+            for raw_val in distinct_vals:
+                if clean_roster_field(raw_val) is None:
+                    conn.execute(
+                        text(f"UPDATE tournament_team_members SET {col} = NULL WHERE {col} = :raw"),
+                        {"raw": raw_val},
+                    )
+                    changed = True
+
+        # Always clear cached preset builds when migrating so sanitized sets rebuild cleanly.
+        conn.execute(text("DELETE FROM app_state WHERE key LIKE 'cache_preset_builds_%'"))
+        conn.commit()
+    except Exception:
+        if changed:
+            try:
+                conn.commit()
+            except Exception:
+                pass
 
 
 def _migrate_canonical_aliases(conn) -> None:

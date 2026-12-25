@@ -10,6 +10,8 @@ for the headings and style.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Added
 
 - **Regulation M-D.** Pokémon Champions v1.3.0's species, Mega Evolutions (Mega Heatran, Mega

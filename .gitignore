@@ -212,8 +212,9 @@ pyrightconfig.json
 
 ## Custom
 *.db
-# App log (beside the database when running from source)
+# App log and automatic upgrade backups (beside the database when running from source)
 logs/
+backups/
 *.db-journal
 *.db-wal
 *.db-shm

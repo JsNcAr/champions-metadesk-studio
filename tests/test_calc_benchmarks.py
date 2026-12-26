@@ -16,7 +16,7 @@ from pokemon_champions_planning_tool.ui.context import AppContext  # noqa: E402
 from pokemon_champions_planning_tool.ui.preferences import Preferences  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc import CalcState, CalcStore, CalcView, PokemonState  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.benchmarks import benchmarks, ko_text, survive_text  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.state import FieldState, SideConditions  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import FieldState, SideConditions  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.store import engine_field, run_side  # noqa: E402
 
 
@@ -179,7 +179,7 @@ class TestInTheView(_Base):
 class TestDamageLine(unittest.TestCase):
     def test_ranges_fit_the_card(self):
         from pokemon_champions_planning_tool.ui.views.calc.damage_line import damage_line, pct_range
-        from pokemon_champions_planning_tool.ui.views.calc.state import MoveResult
+        from pokemon_champions_planning_tool.domain.calc_state import MoveResult
 
         def hit(lo, hi, ko_hits=None):
             return MoveResult(0, "Iron Head", "Steel", "Physical", 1, 2, lo, hi, (), "", "", ko_hits=ko_hits)
@@ -195,7 +195,7 @@ class TestDamageLine(unittest.TestCase):
     def test_dealt_and_taken_read_apart(self):
         from pokemon_champions_planning_tool.ui.theme import Palette
         from pokemon_champions_planning_tool.ui.views.calc.damage_line import HUES, damage_line, hit_colour, strength
-        from pokemon_champions_planning_tool.ui.views.calc.state import MoveResult
+        from pokemon_champions_planning_tool.domain.calc_state import MoveResult
 
         self.assertEqual((HUES["you"], HUES["them"]), (Palette.HIT_DEALT, Palette.HIT_TAKEN))
         self.assertNotEqual(hit_colour("you", 60), hit_colour("them", 60), "same damage, different colour by direction")

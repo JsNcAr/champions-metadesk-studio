@@ -22,7 +22,7 @@ from pokemon_champions_planning_tool.ui.preferences import Preferences  # noqa: 
 from pokemon_champions_planning_tool.ui.theme import Accent  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc import CalcRequest, CalcState, CalcStore, CalcView, PokemonState, pokemon_from_parsed, pokemon_from_slot  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.sweep import SweepPanel  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.state import classify  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import classify  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.store import PREF_STATE  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.meta.row import TeamRow  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.team.slot_card import SlotCallbacks  # noqa: E402
@@ -622,7 +622,7 @@ class TestCalcView(_Base):
         self.assertEqual(self.view.attacker.cards[0]._name.value, "Heat Wave")
 
     def test_classify_rules(self):
-        from pokemon_champions_planning_tool.ui.views.calc.state import classify
+        from pokemon_champions_planning_tool.domain.calc_state import classify
 
         def mr(pct):
             return MoveResultStub(pct) if pct is not None else None

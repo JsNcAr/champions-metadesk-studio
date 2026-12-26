@@ -20,7 +20,7 @@ from ...context import AppContext
 from ...loading import Latest
 from ...tasks import is_mounted
 from ...theme import DEFAULT_WINDOW_WIDTH, Accent, IconSize, Layout, Palette, Radius, Space
-from ..calc.state import CalcRequest, CalcState, FieldState, PokemonState, RivalTeam
+from ....domain.calc_state import CalcRequest, CalcState, FieldState, PokemonState, RivalTeam
 from .components import PlanRow
 from .dialogs import AddPlanDialog, LeadPairDialog, PasteDialog, PinDialog, PresetPickerDialog
 from .editor import EditorActions, PlanEditor
@@ -28,7 +28,7 @@ from .flow import OppRef, Scenario, board_at
 from .flow_calc import HitKey, attacker_at, can_mega
 from .flow_view import FlowActions, FlowContext
 from .grid import compute_grid, with_ko_text
-from .model import PinLink, PinnedCalc, PinRequest, Plan, PlanDraft
+from ....domain.plans import PinLink, PinnedCalc, PinRequest, Plan, PlanDraft
 from .pins import PinView
 from .report import pokemon_to_showdown
 from .store import PlanStore

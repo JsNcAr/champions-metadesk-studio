@@ -20,7 +20,8 @@ from sqlmodel import Session
 from ....infrastructure.database.database import get_session
 from ....infrastructure.database.models import RivalTeamRecord
 from ....infrastructure.database.repositories import RivalTeamRepository
-from .state import RIVAL_FIELDS, PokemonState, RivalMember, RivalTeam, pokemon_from_parsed, pokemon_from_slot, revealed_fields, rival_set
+from ....domain.calc_state import RIVAL_FIELDS, PokemonState, RivalMember, RivalTeam, revealed_fields, rival_set
+from ....services.calc_builders import pokemon_from_parsed, pokemon_from_slot
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 Listener = Callable[[tuple], None]

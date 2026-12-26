@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_plans_grid import gambit, roar, zard  # noqa: E402
 from test_ui_calc import catalogs  # noqa: E402
 
-from pokemon_champions_planning_tool.ui.views.calc.state import CalcState, FieldState, SideConditions  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.plans.model import PinLink, PinnedCalc  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import CalcState, FieldState, SideConditions  # noqa: E402
+from pokemon_champions_planning_tool.domain.plans import PinLink, PinnedCalc  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.pins import lines_for, resolve, view_pin  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.store import run  # noqa: E402
 

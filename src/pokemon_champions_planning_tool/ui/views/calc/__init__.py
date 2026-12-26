@@ -1,6 +1,7 @@
 """Damage calculator section."""
 
-from .state import CalcRequest, CalcState, PokemonState, SweepEntry, classify, pokemon_from_parsed, pokemon_from_slot, pokemon_from_species_id
+from ....domain.calc_state import CalcRequest, CalcState, PokemonState, SweepEntry, classify, pokemon_from_species_id
+from ....services.calc_builders import pokemon_from_parsed, pokemon_from_slot
 from .store import CalcStore
 from .view import CalcView
 

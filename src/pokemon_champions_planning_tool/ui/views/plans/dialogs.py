@@ -12,7 +12,7 @@ import flet as ft
 
 from ...tasks import is_mounted
 from ...theme import Accent, Palette, Radius, Space, alpha
-from ..calc.state import RivalTeam
+from ....domain.calc_state import RivalTeam
 from .components import species_sprite
 
 PASTE_HINT = "Showdown text of their six, or a pokepast.es link"

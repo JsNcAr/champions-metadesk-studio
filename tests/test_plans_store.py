@@ -14,7 +14,7 @@ from test_ui_team_store import _TeamStoreCase  # noqa: E402
 from pokemon_champions_planning_tool.infrastructure.database.models import MatchupPlanRecord, PlanCalcRecord  # noqa: E402
 from pokemon_champions_planning_tool.infrastructure.database.repositories import MatchupPlanRepository  # noqa: E402
 from pokemon_champions_planning_tool.ui.catalogs import Catalogs  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.state import CalcState, FieldState, PokemonState, RivalMember, SideConditions  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import CalcState, FieldState, PokemonState, RivalMember, SideConditions  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans import MemberRef, PinLink, PlanDraft, PlanStore  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.report import PinLine, PlanText, plan_markdown, team_markdown  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.store import plan_from_record  # noqa: E402

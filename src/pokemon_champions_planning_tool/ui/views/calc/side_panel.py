@@ -15,7 +15,7 @@ from ...components.pokemon import TypeChip
 from ...format import shortcut
 from ...theme import Palette, Radius, Space
 from ...tasks import safe_update
-from .state import pokemon_from_species_id
+from ....domain.calc_state import pokemon_from_species_id
 from .store import CalcStore
 
 SIDE_TABS: tuple[tuple[str, str], ...] = (("opponents", "Opponents"), ("rivals", "Rivals"), ("box", "Box"))

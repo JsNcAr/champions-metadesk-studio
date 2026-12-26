@@ -684,7 +684,8 @@ class TeamView(ft.Column):
 
     def _open_calc(self, position: int) -> None:
         """Send this slot to the damage calculator as the attacker."""
-        from ..calc.state import CalcRequest, pokemon_from_slot
+        from ....domain.calc_state import CalcRequest
+        from ....services.calc_builders import pokemon_from_slot
 
         slot = self.store.slot(position)
         if not slot.filled:

@@ -1,8 +1,7 @@
 """Calculator state: two Pokémon, a field, and the results — plain data, JSON round-trippable.
 
-Builders at the bottom turn a team slot, a parsed paste slot or a species id into a
-``PokemonState`` so the entry points (Teams, Meta, Box) never touch the engine directly. The
-sweep classification (Threat / Wall / …) is here too because it is pure.
+``services.calc_builders`` turns a team slot or a parsed paste slot into a ``PokemonState``.
+The sweep classification (Threat / Wall / …) is here too because it is pure.
 """
 
 from __future__ import annotations
@@ -10,9 +9,8 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import asdict, dataclass, field, replace
-from typing import Any
 
-from ....domain.species import SpeciesInfo
+from .species import SpeciesInfo
 
 STATUSES: tuple[tuple[str, str], ...] = (("none", "Healthy"), ("brn", "Burned"), ("psn", "Poisoned"), ("tox", "Badly poisoned"), ("par", "Paralysed"), ("slp", "Asleep"), ("frz", "Frozen"))
 WEATHERS: tuple[tuple[str, str], ...] = (("Sun", "Sun"), ("Rain", "Rain"), ("Sand", "Sand"), ("Snow", "Snow"))
@@ -326,10 +324,6 @@ def classify(your_best: MoveResult | None, their_best: MoveResult | None, faster
 # ------------------------------------------------------------------ builders
 
 
-def _points_app_keys(points: Any) -> dict[str, int]:
-    return {str(k): int(v) for k, v in dict(points or {}).items() if int(v) > 0}
-
-
 def pokemon_from_species_id(canonical_id: str, species: SpeciesInfo | None, *, source: str = "", moves: list[str | None] | None = None) -> PokemonState:
     """A fresh set: first ability, no item, neutral nature, no points."""
     four = list(moves or [])[:4]
@@ -337,43 +331,8 @@ def pokemon_from_species_id(canonical_id: str, species: SpeciesInfo | None, *, s
     return PokemonState(species=canonical_id, ability=species.abilities[0] if species and species.abilities else None, source=source, moves=four)
 
 
-def pokemon_from_slot(slot: Any, catalogs: Any, *, source: str = "") -> PokemonState | None:
-    """From a team ``SlotModel``: mega form, item, ability, moves, points and nature."""
-    from ....services.damage_calc_service import build_from_slot
-
-    built = build_from_slot(slot, catalogs)
-    if built is None:
-        return None
-    member = slot.member
-    moves = [m.name for m in (member.moveset or []) if getattr(m, "name", None)][:4]
-    moves += [None] * (4 - len(moves))
-    item = slot.item.display_name if getattr(slot, "item", None) is not None else (built.pokemon.item or None)
-    return PokemonState(
-        species=built.species.canonical_id, nature=(member.nature or "hardy").lower(), points=_points_app_keys(getattr(member, "points", None)),
-        ability=built.pokemon.ability, item=built.pokemon.item or item, moves=moves, source=source, assumptions=list(built.assumptions),
-    )
-
-
-def pokemon_from_parsed(parsed_slot: Any, canonical_id: str, catalogs: Any, *, source: str = "") -> PokemonState | None:
-    """From a roster member and, when present, its paste slot (``ParsedSlot``)."""
-    from types import SimpleNamespace
-
-    from ....services.damage_calc_service import build_from_roster_member
-
-    built = build_from_roster_member(SimpleNamespace(canonical_id=canonical_id, species_name=""), parsed_slot, catalogs)
-    if built is None:
-        return None
-    moves = [m for m in (getattr(parsed_slot, "moves", ()) or ()) if m][:4] if parsed_slot is not None else []
-    moves += [None] * (4 - len(moves))
-    nature = (getattr(parsed_slot, "nature", None) or "hardy").lower() if parsed_slot is not None else "hardy"
-    return PokemonState(
-        species=built.species.canonical_id, nature=nature, points=_points_app_keys(getattr(parsed_slot, "points", None) if parsed_slot is not None else None),
-        ability=built.pokemon.ability, item=built.pokemon.item, moves=moves, source=source, assumptions=list(built.assumptions),
-    )
-
-
 __all__ = [
     "BOOST_STATS", "DOUBLES_ONLY", "SIDES", "SIDE_CONDITION_LABELS", "SPREAD_TARGETS", "STATUSES", "SWEEP_CLASSES", "RIVAL_FIELDS", "TERRAINS", "TOGGLE_ABILITIES", "RivalMember", "RivalTeam", "TeamRating", "revealed_fields", "rival_set", "WEATHERS", "CalcRequest", "CalcResults", "CalcState",
-    "FieldState", "MoveResult", "PokemonState", "SideConditions", "SweepEntry", "classify", "hits_to_ko", "pokemon_from_parsed", "pokemon_from_slot",
+    "FieldState", "MoveResult", "PokemonState", "SideConditions", "SweepEntry", "classify", "hits_to_ko",
     "pokemon_from_species_id",
 ]

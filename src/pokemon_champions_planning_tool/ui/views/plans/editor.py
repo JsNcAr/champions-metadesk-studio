@@ -13,11 +13,11 @@ import flet as ft
 from ...components import StatusChip
 from ...tasks import is_mounted
 from ...theme import Accent, IconSize, Palette, Radius, Space, alpha
-from ..calc.state import FieldState, PokemonState, RivalMember
+from ....domain.calc_state import FieldState, PokemonState, RivalMember
 from .components import section, species_sprite
 from .flow_view import FLOW_TIP, FlowActions, FlowSection
 from .grid_view import GRID_TIP, GridSection
-from .model import DIFFICULTIES, MAX_PICKS, MemberRef, PinnedCalc, Plan
+from ....domain.plans import DIFFICULTIES, MAX_PICKS, MemberRef, PinnedCalc, Plan
 from .pins import PinView
 
 GAME_PLAN_HINT = (

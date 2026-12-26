@@ -19,7 +19,7 @@ from pokemon_champions_planning_tool.ui import events  # noqa: E402
 from pokemon_champions_planning_tool.ui.context import AppContext  # noqa: E402
 from pokemon_champions_planning_tool.ui.help import SHORTCUTS, TIPS  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.rival_store import RivalStore  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.state import CalcState, FieldState, PokemonState, SideConditions  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import CalcState, FieldState, PokemonState, SideConditions  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans import MemberRef, PinLink, PinRequest, PlanStore  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.dialogs import AddPlanDialog, LeadPairDialog, PasteDialog, PinDialog, PresetPickerDialog  # noqa: E402
 from pokemon_champions_planning_tool.ui.components import StatusChip  # noqa: E402

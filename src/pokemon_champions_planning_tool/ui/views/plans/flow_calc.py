@@ -12,11 +12,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any
 
-from ..calc.state import MoveResult, PokemonState
+from ....domain.calc_state import MoveResult, PokemonState
 from ..calc.store import engine_field, run_side
 from .flow import Action, Board, Scenario, Where, board_at, foes_at
 from .grid import calc_key, remember
-from .model import Plan
+from ....domain.plans import Plan
 
 HitKey = tuple[Where, int, int]   # (branch or None, turn index in its line, your slot)
 _NO_RESULT = object()              # cached: the calc can't run (a species the catalogue lacks)

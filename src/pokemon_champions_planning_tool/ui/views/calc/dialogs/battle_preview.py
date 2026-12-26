@@ -23,7 +23,7 @@ from ....theme import Palette, Radius, Space
 from ....tasks import safe_update
 from ..rival_store import MAX_MEMBERS, rival_from_species, rivals_from_text_or_url
 from ..rivals_panel import assumed_note
-from ..state import RivalMember, RivalTeam
+from .....domain.calc_state import RivalMember, RivalTeam
 
 # on_start(members, source, name): name None starts "Current battle", a name saves a preset.
 StartHandler = Callable[[list[RivalMember], str, str | None], None]

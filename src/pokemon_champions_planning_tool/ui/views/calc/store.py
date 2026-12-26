@@ -37,24 +37,8 @@ from ....services.damage_calc_service import build_calc_move, calculate, pokemon
 from ....services.tournament_service import TournamentBuild, TournamentService
 from ...catalogs import Catalogs
 from ...move_options import EMPTY_MOVE_OPTIONS, MoveOptions, invalidate_move_usage, item_usage_for, move_options_for
-from .state import (
-    BOOST_STATS,
-    DOUBLES_ONLY,
-    CalcRequest,
-    CalcResults,
-    CalcState,
-    FieldState,
-    MoveResult,
-    PokemonState,
-    SPREAD_TARGETS,
-    SideConditions,
-    SweepEntry,
-    TeamRating,
-    classify,
-    hits_to_ko,
-    pokemon_from_slot,
-    pokemon_from_species_id,
-)
+from ....domain.calc_state import BOOST_STATS, DOUBLES_ONLY, CalcRequest, CalcResults, CalcState, FieldState, MoveResult, PokemonState, SPREAD_TARGETS, SideConditions, SweepEntry, TeamRating, classify, hits_to_ko, pokemon_from_species_id
+from ....services.calc_builders import pokemon_from_slot
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 Listener = Callable[[tuple], None]

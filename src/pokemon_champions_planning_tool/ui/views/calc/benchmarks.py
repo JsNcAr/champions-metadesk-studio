@@ -16,7 +16,7 @@ from ....domain.species import SpeciesInfo
 from ....domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, champions_stats, points_total
 from ....services.damage_calc_service import build_calc_move, calculate
 from ...catalogs import Catalogs
-from .state import SPREAD_TARGETS, CalcState, PokemonState
+from ....domain.calc_state import SPREAD_TARGETS, CalcState, PokemonState
 from .store import engine_field, engine_pokemon, run_side
 
 # Moves that do not read the usual attacking or defending stat.

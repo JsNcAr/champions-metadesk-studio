@@ -10,8 +10,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ....domain.stat_calc import format_points
-from ..calc.state import PokemonState
-from .model import Plan
+from ....domain.calc_state import PokemonState
+from ....domain.plans import Plan
 
 _BULLETS = ("- ", "* ", "• ", "+ ")
 

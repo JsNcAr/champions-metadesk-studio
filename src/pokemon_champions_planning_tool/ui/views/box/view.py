@@ -752,7 +752,7 @@ class BoxView(ft.Row):
 
     def _open_calc(self) -> None:
         """Send the selected box Pokémon (in its selected form) to the damage calculator."""
-        from ..calc.state import CalcRequest, pokemon_from_species_id
+        from ....domain.calc_state import CalcRequest, pokemon_from_species_id
 
         detail = self.detail.detail
         if detail is None:

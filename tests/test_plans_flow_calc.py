@@ -13,11 +13,11 @@ from test_plans_grid import gambit, roar  # noqa: E402
 from test_ui_calc import CHARIZARD, INCINEROAR, ITEMS, KINGAMBIT, MEGA_Y, MOVES  # noqa: E402
 
 from pokemon_champions_planning_tool.ui.catalogs import Catalogs  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.state import PokemonState, RivalMember  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import PokemonState, RivalMember  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans import flow_calc  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.flow import Action, OppRef, Scenario, Turn  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.flow_calc import action_hits, can_mega, form_for, hit_text  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.plans.model import MemberRef, Plan  # noqa: E402
+from pokemon_champions_planning_tool.domain.plans import MemberRef, Plan  # noqa: E402
 
 ZARD_REF, GAMBIT_REF = MemberRef("c", "charizard"), MemberRef("k", "kingambit")
 PLAN = Plan(plan_id="p", team_id="t", name="x", lead=(ZARD_REF, GAMBIT_REF),

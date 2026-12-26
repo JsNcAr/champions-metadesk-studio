@@ -17,7 +17,7 @@ from ...tasks import safe_update
 from .classes import CLASS_BG, CLASS_BORDER, CLASS_HELP, CLASS_TONES
 from .rival_store import RivalStore
 from .damage_line import damage_line, speed_mark
-from .state import SWEEP_CLASSES, RivalMember, TeamRating
+from ....domain.calc_state import SWEEP_CLASSES, RivalMember, TeamRating
 
 HELP_LINES: tuple[str, ...] = (
     "The rival team sits above the Defender: click a member to load it as the Defender (right-click: as the Attacker). Its menu holds "

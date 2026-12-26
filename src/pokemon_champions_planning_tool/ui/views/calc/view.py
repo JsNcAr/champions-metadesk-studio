@@ -27,7 +27,7 @@ from .refresh import BackgroundRefresh
 from .rival_store import RivalStore, rivals_from_team
 from .rivals_panel import RivalsPanel
 from .side_panel import SIDE_TABS, BoxList, SidePanel
-from .state import CalcRequest, CalcState, RivalMember, SweepEntry, revealed_fields, rival_set
+from ....domain.calc_state import CalcRequest, CalcState, RivalMember, SweepEntry, revealed_fields, rival_set
 from .store import CalcStore
 from .sweep import SweepPanel
 from .team_strip import STACK_BELOW, RivalStrip, TeamStrip, fit_tier
@@ -434,7 +434,7 @@ class CalcView(ft.Column):
     def _pin_to_plan(self) -> None:
         """Send this calc to the Plans view, which asks for the team and plan. The open move
         card (Attacker first) becomes the pin's focus."""
-        from ..plans.model import PinRequest
+        from ....domain.plans import PinRequest
 
         state = CalcState.from_dict(self.store.state.to_dict())   # a copy: Calc keeps changing its own
         focus = next(((side, i) for side, panel in (("left", self.attacker), ("right", self.defender))
@@ -466,7 +466,7 @@ class CalcView(ft.Column):
         elif team is None:
             return
         elif key == "plan":
-            from ..plans.model import PlanDraft
+            from ....domain.plans import PlanDraft
 
             source = "Calc · current battle" if team.is_battle else (f"Calc · {team.source}" if team.source else "Calc · rival preset")
             self.ctx.bus.emit(events.PLAN_ADD_REQUESTED, PlanDraft(name=team.name, members=tuple(team.members), source=source))

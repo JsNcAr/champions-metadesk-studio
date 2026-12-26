@@ -15,7 +15,7 @@ from test_ui_calc import catalogs  # noqa: E402
 from pokemon_champions_planning_tool.domain.calc_state import CalcState, FieldState, SideConditions  # noqa: E402
 from pokemon_champions_planning_tool.domain.plans import PinLink, PinnedCalc  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.pins import lines_for, resolve, view_pin  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.store import run  # noqa: E402
+from pokemon_champions_planning_tool.services.calc_engine import run  # noqa: E402
 
 
 def pin(state, **kw):

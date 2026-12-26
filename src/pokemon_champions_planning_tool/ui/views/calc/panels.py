@@ -28,7 +28,8 @@ from .field_bar import SideConditionsRow
 from .move_card import MoveCard
 from .radar import RadarChart
 from ....domain.calc_state import BOOST_STATS, STATUSES, TOGGLE_ABILITIES
-from .store import CalcStore, best_of, move_effect
+from .store import CalcStore, move_effect
+from ....services.calc_engine import best_of
 from .summary import BestHit
 
 _ZERO = PokemonStats(hp=1, attack=1, defense=1, sp_atk=1, sp_def=1, speed=1)

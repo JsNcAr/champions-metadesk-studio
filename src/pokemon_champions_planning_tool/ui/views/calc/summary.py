@@ -12,7 +12,8 @@ from ...tasks import safe_update
 from ...theme import Palette, Radius, Space
 from .move_card import damage_colour
 from ....domain.calc_state import MoveResult
-from .store import CalcStore, best_of
+from .store import CalcStore
+from ....services.calc_engine import best_of
 
 
 class BestHit(ft.Container):

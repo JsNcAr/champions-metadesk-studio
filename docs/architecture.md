@@ -122,7 +122,7 @@ ui/
                     view.py (controls; subscribes to its store), dialogs/
 ```
 
-- The data views share lives in `domain/`: `calc_state.py` (the calculator's two sides, field and results; JSON round-trippable; sweep classification) and `plans.py` (Plan, PinnedCalc, PlanDraft). `services/calc_builders.py` turns a team or paste slot into a calculator set. `tests/test_layering.py` lists the imports that still break these rules.
+- The data views share lives in `domain/`: `calc_state.py` (the calculator's two sides, field and results; JSON round-trippable; sweep classification) and `plans.py` (Plan, PinnedCalc, PlanDraft). `services/calc_builders.py` turns a team or paste slot into a calculator set. `services/calc_engine.py` runs that state through the damage engine (`run`, `matchup`) for the calculator, the plans and the benchmarks. `tests/test_layering.py` lists the imports that still break these rules.
 - Rules: no `Session` escapes a store; views never import each other (they talk through
   the bus); components mutate their own children and the owning view calls `update()`;
   only the shell calls `page.update()`; no hex colour literal outside `ui/theme`.

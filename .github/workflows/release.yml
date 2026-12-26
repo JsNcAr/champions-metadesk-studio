@@ -75,6 +75,9 @@ jobs:
             asset_path: dist/champions-metadesk-macos.zip
     env:
       APP_VERSION: ${{ needs.verify.outputs.numeric }}
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+      FLET_CLI_NO_RICH_OUTPUT: "true"
 
     steps:
       - name: Checkout repository
@@ -160,7 +163,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item -Recurse dist\windows (Join-Path $stage "champions-metadesk")
           Copy-Item LICENSE, NOTICE.md $stage
-          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath dist\champions-metadesk-windows-x64.zip
+          Compress-Archive -Force -Path (Join-Path $stage "*") -DestinationPath dist\champions-metadesk-windows-x64.zip
 
       # --- macOS ---
       # Signing and notarization switch on when their secrets exist (docs/releasing.md ›

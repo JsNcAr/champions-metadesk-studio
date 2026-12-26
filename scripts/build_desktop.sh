@@ -17,10 +17,20 @@ cd "${ROOT}"
 mkdir -p dist
 LOG="dist/build-${TARGET}.log"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
-FLUTTER="${HOME}/flutter/3.41.7/bin/flutter"
+FLUTTER_BIN="${HOME}/flutter/3.41.7/bin"
 PYTHON="$(command -v python3 || command -v python)"
 
-doctor() { if [[ -x "${FLUTTER}" ]]; then "${FLUTTER}" doctor -v > dist/doctor.txt 2>&1 || true; fi; }
+# Windows pipes default to cp1252, while flet_cli's rich spinner and status lines write
+# Unicode bullets and emojis (UnicodeEncodeError on '\u25cf' in legacy_windows_render).
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
+export FLET_CLI_NO_RICH_OUTPUT=true
+
+doctor() {
+  if [[ -x "${FLUTTER_BIN}/flutter.bat" ]]; then "${FLUTTER_BIN}/flutter.bat" doctor -v > dist/doctor.txt 2>&1 || true
+  elif [[ -x "${FLUTTER_BIN}/flutter" ]]; then "${FLUTTER_BIN}/flutter" doctor -v > dist/doctor.txt 2>&1 || true
+  fi
+}
 on_exit() {
   local status=$?
   if (( status != 0 )); then
@@ -44,7 +54,7 @@ if [[ "${TARGET}" == "linux" ]]; then
 fi
 
 echo "== flet build ${TARGET} (build ${BUILD_NUMBER})" | tee -a "${LOG}"
-poetry run flet build "${TARGET}" --yes --build-number "${BUILD_NUMBER}" -o "dist/${TARGET}" 2>&1 | tee -a "${LOG}"
+poetry run flet build "${TARGET}" --yes --no-rich-output --build-number "${BUILD_NUMBER}" -o "dist/${TARGET}" 2>&1 | tee -a "${LOG}"
 doctor
 
 if [[ "${TARGET}" == "linux" ]]; then

@@ -20,7 +20,7 @@ from pokemon_champions_planning_tool.ui.context import AppContext  # noqa: E402
 from pokemon_champions_planning_tool.ui.help import SHORTCUTS, TIPS  # noqa: E402
 from pokemon_champions_planning_tool.ui.preferences import Preferences  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc import CalcStore, CalcView, PokemonState  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.classes import CLASS_BG  # noqa: E402
+from pokemon_champions_planning_tool.ui.components.rating_classes import CLASS_BG  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.dialogs.battle_preview import BattleDialog  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.dialogs.team_matrix import TeamMatrixDialog, summarise  # noqa: E402
 from pokemon_champions_planning_tool.domain.calc_state import RIVAL_FIELDS, RivalMember, classify  # noqa: E402

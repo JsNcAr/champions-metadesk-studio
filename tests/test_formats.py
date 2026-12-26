@@ -207,7 +207,7 @@ class TestTeamViewShowsOnlyTheFormatsMechanics(_TeamViewCase):
         serialise(self.view)
 
     def test_no_mega_hides_the_form_switch_and_the_stones(self):
-        from pokemon_champions_planning_tool.ui.views.team.dialogs.item_picker import ItemPickerDialog
+        from pokemon_champions_planning_tool.ui.components.item_picker import ItemPickerDialog
 
         no_mega = self.ctx.formats.save_custom(replace(custom_copy(CHAMPIONS, "custom-plain", "Plain"), mechanics=frozenset()))
         self.view._set_format(no_mega.format_id)

@@ -33,7 +33,7 @@ from pokemon_champions_planning_tool.services.tournament_service import Tourname
 from pokemon_champions_planning_tool.ui.catalogs import Catalogs
 from pokemon_champions_planning_tool.ui.context import AppContext
 from pokemon_champions_planning_tool.ui.views.team import TeamStore
-from pokemon_champions_planning_tool.ui.views.team.dialogs.move_picker import MovePickerDialog
+from pokemon_champions_planning_tool.ui.components.move_picker import MovePickerDialog
 from pokemon_champions_planning_tool.ui.views.team.view import TeamView
 
 LEARNSETS_TS = """export const Learnsets = {

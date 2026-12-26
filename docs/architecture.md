@@ -110,8 +110,9 @@ ui/
   theme/            tokens.py (single source of colours, spacing, radii, type/stat palettes)
                     build.py (ft.Theme from tokens)
   shell/            AppShell: NavigationRail, layered view deck, view registry, shortcuts
-  components/       PageHeader, SectionHeader, Panel, Sprite, TypeChip, StatBar, SpreadEditor, chips, banner…
-  views/calc/       store (mutations → recompute → persist; status-move effects; opponent sweep; benchmark cache), benchmarks (points to KO / to survive, Flet-free), team_strip (your team and the rival team, with the rival actions), field_bar (field menus + per-side condition rows), panels (header + Moves / Build / Stages tabs), move_card, summary (BestHit: a side's best hit, in its column header), refresh (BackgroundRefresh: the opponents sweep and the team and rival ratings computed on a worker once edits pause), side_panel (tabs: sweep, rivals_panel, box list), hit (shared matchup text), rival_store (rival teams, Flet-free), dialogs/ (team preview and paste, Team vs team grid)
+  components/       PageHeader, SectionHeader, Panel, Sprite, TypeChip, StatBar, SpreadEditor, chips, banner…, item and move pickers, rating colours and hit text
+  stores/           stores more than one view uses (rival_store: rival teams)
+  views/calc/       store (mutations → recompute → persist; status-move effects; opponent sweep; benchmark cache), benchmarks (points to KO / to survive, Flet-free), team_strip (your team and the rival team, with the rival actions), field_bar (field menus + per-side condition rows), panels (header + Moves / Build / Stages tabs), move_card, summary (BestHit: a side's best hit, in its column header), refresh (BackgroundRefresh: the opponents sweep and the team and rival ratings computed on a worker once edits pause), side_panel (tabs: sweep, rivals_panel, box list), dialogs/ (team preview and paste, Team vs team grid)
   views/plans/      store (PlanStore: plans and pinned calcs, your team's members read live, Mega
                     forms resolved from held stones), report (Markdown, Showdown text of a set; pure), grid (fast pass + KO pass, cached;
                     pure), pins (resolve links, recompute, the lines; pure), view (team picker, plan list), editor (overview, game plan, grid, their team with notes),
@@ -123,7 +124,7 @@ ui/
 ```
 
 - The data views share lives in `domain/`: `calc_state.py` (the calculator's two sides, field and results; JSON round-trippable; sweep classification) and `plans.py` (Plan, PinnedCalc, PlanDraft). `services/calc_builders.py` turns a team or paste slot into a calculator set. `services/calc_engine.py` runs that state through the damage engine (`run`, `matchup`) for the calculator, the plans and the benchmarks. `tests/test_layering.py` lists the imports that still break these rules.
-- Rules: no `Session` escapes a store; views never import each other (they talk through
+- Rules: no `Session` escapes a store; in the UI only stores (modules named `*store`), `ui/catalogs.py` and `ui/regulations.py` use repositories; what two views share lives in `domain/`, `services/`, `ui/components/` or `ui/stores/`; views never import each other (they talk through
   the bus); components mutate their own children and the owning view calls `update()`;
   only the shell calls `page.update()`; no hex colour literal outside `ui/theme`.
 - Views are *isolated* Flet controls, so a page or slot update stops at the view boundary

@@ -18,9 +18,9 @@ from ...components import Sprite
 from ...format import shortcut
 from ...theme import Palette, Radius, Space, alpha
 from ...tasks import safe_update
-from .classes import CLASS_BG, CLASS_BORDER
-from .hit import rating_legend, rating_tooltip
-from .rival_store import RivalStore
+from ...components.rating_classes import CLASS_BG, CLASS_BORDER
+from ...components.hit_text import rating_legend, rating_tooltip
+from ...stores.rival_store import RivalStore
 from .rivals_panel import assumed_note
 from ....domain.calc_state import PokemonState, RivalTeam, TeamRating
 from ....services.calc_builders import pokemon_from_slot

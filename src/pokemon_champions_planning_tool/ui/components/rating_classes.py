@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import flet as ft
 
-from ...theme import Palette, alpha
+from ..theme import Palette, alpha
 
 CLASS_TONES = {"threat": "error", "wall": "warning", "neutral": "neutral", "mitigated": "info", "crushed": "success"}
 CLASS_HELP = {

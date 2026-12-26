@@ -21,7 +21,7 @@ from ....components import Sprite
 from ....components.banner import InlineBanner
 from ....theme import Palette, Radius, Space
 from ....tasks import safe_update
-from ..rival_store import MAX_MEMBERS, rival_from_species, rivals_from_text_or_url
+from ....stores.rival_store import MAX_MEMBERS, rival_from_species, rivals_from_text_or_url
 from ..rivals_panel import assumed_note
 from .....domain.calc_state import RivalMember, RivalTeam
 

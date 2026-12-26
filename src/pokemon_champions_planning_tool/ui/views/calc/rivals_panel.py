@@ -14,8 +14,8 @@ from ...components.help_button import help_button
 from ...components.section import SectionHeader
 from ...theme import IconSize, Palette, Radius, Space
 from ...tasks import safe_update
-from .classes import CLASS_BG, CLASS_BORDER, CLASS_HELP, CLASS_TONES
-from .rival_store import RivalStore
+from ...components.rating_classes import CLASS_BG, CLASS_BORDER, CLASS_HELP, CLASS_TONES
+from ...stores.rival_store import RivalStore
 from .damage_line import damage_line, speed_mark
 from ....domain.calc_state import SWEEP_CLASSES, RivalMember, TeamRating
 

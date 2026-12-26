@@ -14,7 +14,7 @@ from ...components.help_button import help_button
 from ...components.inputs import SEARCH_FIELD_STYLE
 from ...tasks import Debouncer, is_mounted, safe_update
 from ...theme import Palette, Radius, Space
-from .classes import CLASS_BG, CLASS_BORDER, CLASS_COLOR, CLASS_HELP, CLASS_TONES
+from ...components.rating_classes import CLASS_BG, CLASS_BORDER, CLASS_COLOR, CLASS_HELP, CLASS_TONES
 from .damage_line import damage_line, speed_mark
 from ....domain.calc_state import SWEEP_CLASSES, SweepEntry
 from .store import CalcStore

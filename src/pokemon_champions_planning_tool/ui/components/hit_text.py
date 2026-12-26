@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-from .classes import CLASS_HELP
-from ....domain.calc_state import SWEEP_CLASSES, MoveResult, TeamRating
+from .rating_classes import CLASS_HELP
+from ...domain.calc_state import SWEEP_CLASSES, MoveResult, TeamRating
 
 
 def hit_text(result: MoveResult | None, fallback: str = "no damaging move", *, ko: bool = False) -> str:

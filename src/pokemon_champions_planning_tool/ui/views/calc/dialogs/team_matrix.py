@@ -11,14 +11,13 @@ from .....domain.pokemon_identity import get_pokemon_sprite_url
 from ....components import Sprite
 from ....theme import Palette, Radius, Space
 from ....tasks import safe_update
-from ..classes import CLASS_BG, CLASS_BORDER, CLASS_HELP
-from ..hit import hit_text, speed_line
-from .....domain.calc_state import SWEEP_CLASSES, PokemonState, TeamRating
+from ....components.rating_classes import CLASS_BG, CLASS_BORDER, CLASS_HELP
+from ....components.hit_text import hit_text, speed_line
+from .....domain.calc_state import summarise, SWEEP_CLASSES, PokemonState, TeamRating
 
 CELL_W = 76
 CELL_H = 46
 NAME_W = 132
-GOOD = frozenset({"crushed", "mitigated"})
 
 
 def cell_tooltip(rating: TeamRating, rival_name: str) -> str:
@@ -30,17 +29,6 @@ def cell_tooltip(rating: TeamRating, rival_name: str) -> str:
         speed_line(rating),
         "Click to load both",
     ))
-
-
-def summarise(grid: dict[tuple[str, int], TeamRating], rows: list[str], columns: int) -> tuple[dict[str, int], dict[int, tuple[int, int]]]:
-    """Per member: how many rivals it answers (Crushed or Mitigated). Per rival: how many of
-    your members beat it, and how many it threatens."""
-    answers = {key: sum(1 for c in range(columns) if (r := grid.get((key, c))) is not None and r.klass in GOOD) for key in rows}
-    per_rival = {}
-    for c in range(columns):
-        cells = [grid[(key, c)] for key in rows if (key, c) in grid]
-        per_rival[c] = (sum(1 for r in cells if r.klass in GOOD), sum(1 for r in cells if r.klass == "threat"))
-    return answers, per_rival
 
 
 def _label(text: str, *, width: int, bold: bool = False, color: str = Palette.ON_SURFACE_VARIANT, align=ft.TextAlign.CENTER) -> ft.Text:

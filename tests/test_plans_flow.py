@@ -6,6 +6,7 @@ import unittest
 from pokemon_champions_planning_tool.domain.calc_state import PokemonState, RivalMember
 from pokemon_champions_planning_tool.ui.views.plans.flow import (
     Action,
+    Branch,
     Names,
     OppRef,
     Scenario,
@@ -189,6 +190,27 @@ class TestWords(unittest.TestCase):
         ])
         fallback = scenario_markdown(PLAN, Scenario(), NAMES)
         self.assertEqual(fallback[0], "### Any other lead")
+
+
+class TestBrokenReferences(unittest.TestCase):
+    def texts(self, sc):
+        return [i.text for i in validate(PLAN, sc, MINE, name=lambda r: r.species.title())]
+
+    def test_their_slot_that_no_longer_exists_or_changed(self):
+        sc = scenario(Turn(their_field=(OppRef(9), OppRef(2, "garchomp"))))
+        self.assertEqual(self.texts(sc), ["Their slot 10 no longer exists", "Their slot 3 changed (was Garchomp)"])
+
+    def test_an_if_after_a_turn_that_is_gone(self):
+        sc = scenario(Turn(), branches=(Branch(after_turn=3, ko=GARD),))
+        self.assertEqual(self.texts(sc), ["This “If…” comes after T3, which no longer exists"])
+
+    def test_a_free_text_if_needs_no_ko_and_a_ko_if_does(self):
+        self.assertEqual(self.texts(scenario(Turn(), branches=(Branch(kind="other", text="rain"),))), [])
+        self.assertEqual(self.texts(scenario(Turn(), branches=(Branch(),))), ["Pick which of yours is KO'd"])
+
+    def test_the_replacement_must_be_in_the_back(self):
+        sc = scenario(Turn(), branches=(Branch(ko=GARD, replacement=EXTRA),))
+        self.assertEqual(self.texts(sc), ["Incineroar isn't in the back to come in"])
 
 
 if __name__ == "__main__":

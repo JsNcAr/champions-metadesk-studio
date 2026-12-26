@@ -271,12 +271,7 @@ class ScenarioCard(ft.Container):
         def set_(new: Action) -> None:
             self._save(set_action(self.sc, where, i, slot, new))
 
-        items = [ft.PopupMenuItem(content=ft.Text(m), on_click=lambda _e, m=m: set_(self._move_action(m, foes, action.mega))) for m in moves]
-        if board.bench:
-            items.append(ft.PopupMenuItem())
-            items += [ft.PopupMenuItem(content=ft.Text(f"Switch → {ctx.names.member(b)}"), icon=ft.Icons.SWAP_HORIZ,
-                                       on_click=lambda _e, b=b: set_(Action("switch", switch_to=b))) for b in board.bench]
-        items += [ft.PopupMenuItem(), ft.PopupMenuItem(content=ft.Text("Clear"), on_click=lambda _e: set_(Action()))]
+        items = self._menu_items(moves, board, foes, action, set_)
         label = action_label(replace(action, mega=False), ctx.names) if action.kind else "Pick an action"
         if action.kind == "move":
             label = action.move   # the target is its own pill (one foe) or a caption (both foes, ally)
@@ -288,41 +283,58 @@ class ScenarioCard(ft.Container):
             ]),
         ]
         if state is not None and ctx.can_mega(who.box_entry_id) and board.mega_by in (None, who.box_entry_id) and action.kind != "switch":
-            already = board.mega_by == who.box_entry_id
-            on = action.mega or already
-            row.append(ft.Container(
-                content=ft.Row(spacing=2, tight=True, controls=[
-                    ft.Icon(ft.Icons.BOLT, size=IconSize.SM, color=Accent.PLANS if on else Palette.ON_SURFACE_VARIANT),
-                    _small("Mega" if not already else "Mega'd", color=Palette.ON_SURFACE if on else Palette.ON_SURFACE_VARIANT)]),
-                padding=ft.Padding.symmetric(horizontal=Space.SM, vertical=3), border_radius=Radius.PILL,
-                bgcolor=alpha(Accent.PLANS, 0.18) if action.mega else None,
-                border=ft.Border.all(1, Accent.PLANS if action.mega else Palette.OUTLINE_VARIANT),
-                ink=not already, on_click=None if already else (lambda _e: set_(replace(action, mega=not action.mega))),
-                tooltip="Mega Evolved on an earlier turn" if already else ("Mega Evolves this turn (click to undo)" if action.mega else "Mega Evolve this turn"),
-                data={"mega": (where, i, slot), "on": action.mega},
-            ))
-        hits = (self.hits or {}).get((where, i, slot))
-        lines: list[ft.Control] = []
-        if action.kind == "move" and action.target in ("foe", "foes"):
-            if self.hits is None:
-                lines.append(_small("…", tooltip="Calculating"))
-            elif not hits:
-                info = ctx.catalogs.move_by_name(action.move)
-                if info is not None and (info.category or "").lower() != "status":   # a status move does no damage anyway
-                    lines.append(_small("No damage: immune, or no effect", color=Palette.WARNING))
-            else:
-                text = hit_text(hits, lambda j: ctx.names.opp(OppRef(j)))
-                pins = [ft.PopupMenuItem(content=ft.Text(f"Pin vs {ctx.names.opp(OppRef(h.foe_index))} to Key calcs"), icon=ft.Icons.PUSH_PIN_OUTLINED,
-                                         on_click=lambda _e, f=h.foe_index: self.actions.pin_hit(self.sc, (where, i, slot), f)) for h in hits]
-                lines.append(ft.Row(spacing=Space.XS, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
-                    ft.Container(content=_small(text, color=Palette.HIT_DEALT, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS), expand=True, ink=True,
-                                 tooltip="Open in Calc", on_click=lambda _e, f=hits[0].foe_index: self.actions.open_hit(self.sc, (where, i, slot), f),
-                                 data={"hit": (where, i, slot)}),
-                    ft.PopupMenuButton(icon=ft.Icons.PUSH_PIN_OUTLINED, icon_size=IconSize.SM, tooltip="Pin to Key calcs", items=pins),
-                ]))
+            row.append(self._mega_toggle((where, i, slot), action, board.mega_by == who.box_entry_id, set_))
+        lines = self._hit_lines((where, i, slot), action)
         return ft.Container(col=col, content=ft.Column(spacing=2, tight=True, controls=[
             ft.Row(spacing=Space.SM, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=row), *lines]),
             padding=Space.XS, border_radius=Radius.SM, bgcolor=Palette.SURFACE_2, data={"picker": (where, i, slot)})
+
+    def _menu_items(self, moves: list[str], board: Board, foes: Sequence[OppRef], action: Action,
+                    set_: Callable[[Action], None]) -> list[ft.PopupMenuItem]:
+        """The action menu: its moves, who it can switch to, and Clear."""
+        items = [ft.PopupMenuItem(content=ft.Text(m), on_click=lambda _e, m=m: set_(self._move_action(m, foes, action.mega))) for m in moves]
+        if board.bench:
+            items.append(ft.PopupMenuItem())
+            items += [ft.PopupMenuItem(content=ft.Text(f"Switch → {self.ctx.names.member(b)}"), icon=ft.Icons.SWAP_HORIZ,
+                                       on_click=lambda _e, b=b: set_(Action("switch", switch_to=b))) for b in board.bench]
+        return items + [ft.PopupMenuItem(), ft.PopupMenuItem(content=ft.Text("Clear"), on_click=lambda _e: set_(Action()))]
+
+    def _mega_toggle(self, at: HitKey, action: Action, already: bool, set_: Callable[[Action], None]) -> ft.Control:
+        on = action.mega or already
+        return ft.Container(
+            content=ft.Row(spacing=2, tight=True, controls=[
+                ft.Icon(ft.Icons.BOLT, size=IconSize.SM, color=Accent.PLANS if on else Palette.ON_SURFACE_VARIANT),
+                _small("Mega" if not already else "Mega'd", color=Palette.ON_SURFACE if on else Palette.ON_SURFACE_VARIANT)]),
+            padding=ft.Padding.symmetric(horizontal=Space.SM, vertical=3), border_radius=Radius.PILL,
+            bgcolor=alpha(Accent.PLANS, 0.18) if action.mega else None,
+            border=ft.Border.all(1, Accent.PLANS if action.mega else Palette.OUTLINE_VARIANT),
+            ink=not already, on_click=None if already else (lambda _e: set_(replace(action, mega=not action.mega))),
+            tooltip="Mega Evolved on an earlier turn" if already else ("Mega Evolves this turn (click to undo)" if action.mega else "Mega Evolve this turn"),
+            data={"mega": at, "on": action.mega},
+        )
+
+    def _hit_lines(self, at: HitKey, action: Action) -> list[ft.Control]:
+        """What the attack does, under the picker."""
+        if action.kind != "move" or action.target not in ("foe", "foes"):
+            return []
+        if self.hits is None:
+            return [_small("…", tooltip="Calculating")]
+        ctx = self.ctx
+        hits = self.hits.get(at)
+        if not hits:
+            info = ctx.catalogs.move_by_name(action.move)
+            if info is not None and (info.category or "").lower() != "status":   # a status move does no damage anyway
+                return [_small("No damage: immune, or no effect", color=Palette.WARNING)]
+            return []
+        text = hit_text(hits, lambda j: ctx.names.opp(OppRef(j)))
+        pins = [ft.PopupMenuItem(content=ft.Text(f"Pin vs {ctx.names.opp(OppRef(h.foe_index))} to Key calcs"), icon=ft.Icons.PUSH_PIN_OUTLINED,
+                                 on_click=lambda _e, f=h.foe_index: self.actions.pin_hit(self.sc, at, f)) for h in hits]
+        return [ft.Row(spacing=Space.XS, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+            ft.Container(content=_small(text, color=Palette.HIT_DEALT, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS), expand=True, ink=True,
+                         tooltip="Open in Calc", on_click=lambda _e, f=hits[0].foe_index: self.actions.open_hit(self.sc, at, f),
+                         data={"hit": at}),
+            ft.PopupMenuButton(icon=ft.Icons.PUSH_PIN_OUTLINED, icon_size=IconSize.SM, tooltip="Pin to Key calcs", items=pins),
+        ])]
 
     def _action_controls(self, where: Where, i: int, slot: int, action: Action, label: str, items: list, foes: Sequence[OppRef]) -> list[ft.Control]:
         out: list[ft.Control] = [ft.PopupMenuButton(tooltip="What it does this turn", content=_pill(label, on=bool(action.kind)), items=items,

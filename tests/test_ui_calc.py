@@ -638,7 +638,7 @@ class TestCalcView(_Base):
         self.assertEqual(classify(mr(60), None, False), "mitigated")
 
     def test_move_picker_shows_damage_against_the_other_pokemon_and_sorts_by_it(self):
-        from pokemon_champions_planning_tool.ui.views.team.dialogs.move_picker import MovePickerDialog
+        from pokemon_champions_planning_tool.ui.components.move_picker import MovePickerDialog
 
         self._load_pair()
         preview = self.store.damage_preview("left", "Iron Head")
@@ -1173,7 +1173,7 @@ class TestTeamRatingsInTheStrip(_Base):
         return self.view.team_strip._team_cards[f"team-1:{position}"]
 
     def test_team_cards_are_coloured_against_the_defender(self):
-        from pokemon_champions_planning_tool.ui.views.calc.classes import CLASS_BG
+        from pokemon_champions_planning_tool.ui.components.rating_classes import CLASS_BG
 
         self.assertIsNone(self._card(1).rating, "no defender yet: plain cards")
         self.store.load_species("right", "kingambit")

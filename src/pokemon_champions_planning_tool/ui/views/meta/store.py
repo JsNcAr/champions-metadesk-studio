@@ -216,6 +216,12 @@ class MetaStore:
         owned = sorted(self.box_species)
         return {**filters.to_query_kwargs(), "owned_species": owned if (owned or filters.max_missing is not None) else None}
 
+    def sync_tournaments(self, on_progress: Any = None) -> dict:
+        """The manual sync: what is new, the standings backlog and official events not yet
+        read. Blocking."""
+        with self._sf() as s:
+            return TournamentService(s).sync(force=False, max_age_days=365, include_official=True, on_progress=on_progress)
+
     def invalidate(self) -> None:
         """New data landed; the next load re-queries even with unchanged filters."""
         self._data_version += 1

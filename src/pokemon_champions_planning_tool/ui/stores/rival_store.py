@@ -17,11 +17,11 @@ from uuid import UUID
 
 from sqlmodel import Session
 
-from ....infrastructure.database.database import get_session
-from ....infrastructure.database.models import RivalTeamRecord
-from ....infrastructure.database.repositories import RivalTeamRepository
-from ....domain.calc_state import RIVAL_FIELDS, PokemonState, RivalMember, RivalTeam, revealed_fields, rival_set
-from ....services.calc_builders import pokemon_from_parsed, pokemon_from_slot
+from ...infrastructure.database.database import get_session
+from ...infrastructure.database.models import RivalTeamRecord
+from ...infrastructure.database.repositories import RivalTeamRepository
+from ...domain.calc_state import RIVAL_FIELDS, PokemonState, RivalMember, RivalTeam, revealed_fields, rival_set
+from ...services.calc_builders import pokemon_from_parsed, pokemon_from_slot
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 Listener = Callable[[tuple], None]
@@ -56,14 +56,14 @@ def rival_from_parsed(parsed_slot: Any, canonical_id: str, catalogs: Any, *, sou
 
 def rivals_from_paste(text: str, catalogs: Any, *, source: str) -> tuple[list[RivalMember], list[str]]:
     """Members from a Showdown paste, and the species that could not be used."""
-    from ....services.showdown_service import parse_showdown_text
+    from ...services.showdown_service import parse_showdown_text
 
     return rivals_from_parsed_team(parse_showdown_text(text or ""), catalogs, source=source)
 
 
 def rivals_from_parsed_team(parsed: Any, catalogs: Any, *, source: str) -> tuple[list[RivalMember], list[str]]:
     """Members from a parsed paste (``ParsedTeamResult``), and the species not in the catalogue."""
-    from ....domain.pokemon_identity import format_api_name
+    from ...domain.pokemon_identity import format_api_name
 
     members: list[RivalMember] = []
     skipped: list[str] = []
@@ -83,8 +83,8 @@ def rivals_from_text_or_url(text: str, catalogs: Any) -> tuple[list[RivalMember]
 
     A link is fetched over the network, so call this on a worker.
     """
-    from ....infrastructure.providers.pokepast_provider import PokepastProvider
-    from ....services.showdown_service import import_from_pokepast_url
+    from ...infrastructure.providers.pokepast_provider import PokepastProvider
+    from ...services.showdown_service import import_from_pokepast_url
 
     text = (text or "").strip()
     if PokepastProvider.is_pokepast_url(text):
@@ -117,7 +117,7 @@ def rivals_from_team(team_store: Any, catalogs: Any, team_id: Any) -> tuple[str,
 
 def rivals_from_meta_row(row: Any, catalogs: Any) -> list[RivalMember]:
     """A tournament team from Meta, with its paste's sets when it has one (as "Damage calc vs…")."""
-    from ....services.showdown_service import parse_showdown_text
+    from ...services.showdown_service import parse_showdown_text
 
     slots: list[Any] = []
     if getattr(row, "showdown_text", None):

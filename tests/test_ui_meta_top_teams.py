@@ -22,7 +22,7 @@ from pokemon_champions_planning_tool.infrastructure.database.models import (  # 
 )
 from pokemon_champions_planning_tool.ui import events  # noqa: E402
 from pokemon_champions_planning_tool.ui.context import AppContext  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.rival_store import RivalStore  # noqa: E402
+from pokemon_champions_planning_tool.ui.stores.rival_store import RivalStore  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.meta import MetaStore, MetaView  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.meta.top_teams_view import TopTeamCard  # noqa: E402
 

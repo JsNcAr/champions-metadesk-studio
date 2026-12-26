@@ -18,13 +18,13 @@ from ...format import shortcut
 from ...loading import SingleLoad
 from ...tasks import Debouncer, is_mounted, safe_update
 from ...theme import Accent, Layout, Palette, Space
-from ..team.dialogs.item_picker import ItemPickerDialog
-from ..team.dialogs.move_picker import MovePickerDialog
+from ...components.item_picker import ItemPickerDialog
+from ...components.move_picker import MovePickerDialog
 from .benchmarks import STAT_SHORT
 from .field_bar import FieldBar
 from .panels import TABS, PokemonPanel
 from .refresh import BackgroundRefresh
-from .rival_store import RivalStore, rivals_from_team
+from ...stores.rival_store import RivalStore, rivals_from_team
 from .rivals_panel import RivalsPanel
 from .side_panel import SIDE_TABS, BoxList, SidePanel
 from ....domain.calc_state import CalcRequest, CalcState, RivalMember, SweepEntry, revealed_fields, rival_set

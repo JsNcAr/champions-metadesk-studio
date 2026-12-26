@@ -5,14 +5,8 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from pokemon_champions_planning_tool.services.showdown_service import (
-    ParsedSlot,
-    _parse_header,
-    _parse_spread_line,
-    export_team_to_showdown_text,
-    parse_showdown_text,
-    resolve_import_readiness,
-)
+from pokemon_champions_planning_tool.domain.showdown import ParsedSlot, _parse_header, _parse_spread_line, parse_showdown_text
+from pokemon_champions_planning_tool.services.showdown_service import export_team_to_showdown_text, resolve_import_readiness
 from pokemon_champions_planning_tool.infrastructure.providers.pokepast_provider import (
     PokepastProvider,
     PokepastNetworkError,

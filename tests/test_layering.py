@@ -1,8 +1,8 @@
 """Who may import whom.
 
-The lists below are what still breaks the rules; they may only shrink. A new entry
-means new code is reaching where it should not; a missing one means something was fixed,
-so take it off the list.
+``domain/`` and ``infrastructure/`` and ``services/`` never import outwards, views never
+import each other (what they share lives in ``domain/``, ``services/``, ``ui/components/``
+or ``ui/stores/``), and in the UI only stores and the modules listed here use repositories.
 """
 
 import ast
@@ -36,22 +36,9 @@ def _view(module: str) -> str | None:
     return parts[2] if parts[:2] == ["ui", "views"] and len(parts) > 2 else None
 
 
-CROSS_VIEW: set[tuple[str, str]] = {
-    ("ui.views.calc.view", "ui.views.team.dialogs.item_picker"),
-    ("ui.views.calc.view", "ui.views.team.dialogs.move_picker"),
-    ("ui.views.meta.view", "ui.views.calc.rival_store"),
-    ("ui.views.meta.view", "ui.views.settings.store"),
-    ("ui.views.plans.grid_view", "ui.views.calc.classes"),
-    ("ui.views.plans.grid_view", "ui.views.calc.dialogs.team_matrix"),
-    ("ui.views.plans.grid_view", "ui.views.calc.hit"),
-    ("ui.views.plans.pins", "ui.views.calc.hit"),
-    ("ui.views.plans.view", "ui.views.calc.rival_store"),
-}
-# The database migrations and the seed loader parse Showdown pastes.
-INNER_LAYERS: set[tuple[str, str]] = {
-    ("infrastructure.database.database", "services.showdown_service"),
-    ("infrastructure.database.repositories.tournament", "services.showdown_service"),
-}
+CROSS_VIEW: set[tuple[str, str]] = set()
+INNER_LAYERS: set[tuple[str, str]] = set()
+# Besides stores (modules named ``*store``), these read the repositories directly.
 UI_REPOSITORIES: set[str] = {
     "ui.catalogs",
     "ui.regulations",

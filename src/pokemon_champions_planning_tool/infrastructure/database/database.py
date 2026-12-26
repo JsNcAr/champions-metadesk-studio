@@ -298,7 +298,7 @@ def _backfill_member_moves(conn) -> None:
     """
     import json as _json
 
-    from pokemon_champions_planning_tool.services.showdown_service import parse_showdown_text
+    from pokemon_champions_planning_tool.domain.showdown import parse_showdown_text
 
     try:
         rows = conn.execute(text(
@@ -328,7 +328,7 @@ def _backfill_member_moves(conn) -> None:
 def _backfill_member_natures(conn) -> None:
     """Fill ``tournament_team_members.nature``, item, and ability for rosters stored before the columns existed."""
     from collections import defaultdict
-    from pokemon_champions_planning_tool.services.showdown_service import parse_showdown_text
+    from pokemon_champions_planning_tool.domain.showdown import parse_showdown_text
 
     try:
         already_done = conn.execute(text("SELECT 1 FROM tournament_team_members WHERE nature IS NOT NULL LIMIT 1")).scalar()

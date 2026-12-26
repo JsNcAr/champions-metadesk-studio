@@ -22,7 +22,7 @@ from pokemon_champions_planning_tool.ui.catalogs import Catalogs
 from pokemon_champions_planning_tool.ui.context import AppContext
 from pokemon_champions_planning_tool.ui.theme import Palette
 from pokemon_champions_planning_tool.ui.views.team import TeamStore
-from pokemon_champions_planning_tool.ui.views.team.dialogs.item_picker import ItemPickerDialog
+from pokemon_champions_planning_tool.ui.components.item_picker import ItemPickerDialog
 from pokemon_champions_planning_tool.ui.views.team.view import TeamView
 
 

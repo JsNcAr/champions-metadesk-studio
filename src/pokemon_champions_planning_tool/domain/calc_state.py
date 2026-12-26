@@ -291,6 +291,20 @@ class TeamRating:
     faster: bool                          # the member moves first
 
 
+GOOD: frozenset[str] = frozenset({"crushed", "mitigated"})     # classes where your member answers the rival
+
+
+def summarise(grid: dict[tuple[str, int], TeamRating], rows: list[str], columns: int) -> tuple[dict[str, int], dict[int, tuple[int, int]]]:
+    """Per member: how many rivals it answers (Crushed or Mitigated). Per rival: how many of
+    your members beat it, and how many it threatens."""
+    answers = {key: sum(1 for c in range(columns) if (r := grid.get((key, c))) is not None and r.klass in GOOD) for key in rows}
+    per_rival = {}
+    for c in range(columns):
+        cells = [grid[(key, c)] for key in rows if (key, c) in grid]
+        per_rival[c] = (sum(1 for r in cells if r.klass in GOOD), sum(1 for r in cells if r.klass == "threat"))
+    return answers, per_rival
+
+
 def hits_to_ko(result: MoveResult | None) -> int | None:
     """Hits on the average roll; None for no damage."""
     if result is None or not result.ok or result.max_pct <= 0:

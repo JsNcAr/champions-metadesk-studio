@@ -22,7 +22,7 @@ from pokemon_champions_planning_tool.infrastructure.database.repositories import
 from pokemon_champions_planning_tool.services.tournament_service import TournamentService
 from pokemon_champions_planning_tool.ui.catalogs import Catalogs
 from pokemon_champions_planning_tool.ui.move_options import invalidate_move_usage, item_usage_for
-from pokemon_champions_planning_tool.ui.views.team.dialogs.item_picker import ItemPickerDialog
+from pokemon_champions_planning_tool.ui.components.item_picker import ItemPickerDialog
 
 from _ui_stubs import check_layout, serialise
 

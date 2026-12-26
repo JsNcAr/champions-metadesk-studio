@@ -17,7 +17,6 @@ from ...format import plural, relative_time
 from ...loading import Latest
 from ...tasks import Debouncer, grid_tile_aspect, is_mounted, page_alive
 from ...theme import Accent, DEFAULT_WINDOW_WIDTH, IconSize, Layout, Palette, Space
-from ..settings.store import SettingsStore
 from .row import EVENT_CARD_HEIGHT, EVENT_CARD_MAX_EXTENT, EventCard, EventDialog, EventGroup, EventHeader, TeamRow
 from .store import BOX_OPTIONS, FORMAT_OPTIONS, TIER_OPTIONS, GAME_OPTIONS, PLACEMENT_OPTIONS, RECENCY_OPTIONS, MetaFilters, MetaStore
 from .top_teams import TopTeam, TopTeamEntry, consensus_paste
@@ -35,7 +34,6 @@ class MetaView(ft.Column):
         super().__init__(spacing=Space.MD, expand=True)
         self.ctx = ctx
         self.store = store or MetaStore()
-        self._sync_store = SettingsStore()
         self._loading = False
         self._requests = Latest()     # callbacks of an overtaken reload do nothing
         self._header_loaded = False   # regulation options + the header count/caption: shared by both tabs
@@ -578,7 +576,7 @@ class MetaView(ft.Column):
 
     def _save_rival(self, row: MetaTeamRow) -> None:
         """Keep a tournament team as a rival preset to plan against in the calculator."""
-        from ..calc.rival_store import RivalStore, rivals_from_meta_row
+        from ...stores.rival_store import RivalStore, rivals_from_meta_row
 
         members = rivals_from_meta_row(row, self.ctx.catalogs)
         if not members:
@@ -621,7 +619,7 @@ class MetaView(ft.Column):
         return " + ".join(names) if names else "Meta team"
 
     def _add_plan_top_team(self, team: TopTeam) -> None:
-        from ..calc.rival_store import rivals_from_paste
+        from ...stores.rival_store import rivals_from_paste
         from ....domain.plans import PlanDraft
 
         def send(text: str) -> None:
@@ -636,7 +634,7 @@ class MetaView(ft.Column):
 
     def _add_plan(self, row: Any) -> None:
         """One tournament team (an Events row, or a team in a Top teams group) as a plan's opponent."""
-        from ..calc.rival_store import rivals_from_meta_row
+        from ...stores.rival_store import rivals_from_meta_row
         from ....domain.plans import PlanDraft
 
         members = rivals_from_meta_row(row, self.ctx.catalogs)
@@ -688,7 +686,7 @@ class MetaView(ft.Column):
         self._with_consensus(team, lambda text: self.ctx.bus.emit(events.IMPORT_REQUESTED, (text, self._top_team_title(team))))
 
     def _save_rival_top_team(self, team: TopTeam) -> None:
-        from ..calc.rival_store import RivalStore, rivals_from_paste
+        from ...stores.rival_store import RivalStore, rivals_from_paste
 
         def save(text: str) -> None:
             members, _skipped = rivals_from_paste(text, self.ctx.catalogs, source="Top teams")
@@ -745,7 +743,7 @@ class MetaView(ft.Column):
                 self.ctx.bus.emit(events.CATALOGS_RELOADED, "tournaments")
 
         self.ctx.sync_tournaments(
-            self._sync_store.sync_tournaments,
+            self.store.sync_tournaments,
             on_done=done,
             on_error=lambda exc: self.ctx.toast(f"Tournament sync failed: {exc}", "error"),
             busy=[self._sync_button],

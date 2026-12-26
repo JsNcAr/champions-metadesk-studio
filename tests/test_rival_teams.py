@@ -11,13 +11,7 @@ from pokemon_champions_planning_tool.infrastructure.database.models import Rival
 from pokemon_champions_planning_tool.infrastructure.database.repositories import RivalTeamRepository
 from pokemon_champions_planning_tool.services.tournament_service import TournamentBuild
 from pokemon_champions_planning_tool.ui.views.calc import CalcStore
-from pokemon_champions_planning_tool.ui.views.calc.rival_store import (
-    BATTLE_NAME,
-    RivalStore,
-    rival_from_species,
-    rivals_from_meta_row,
-    rivals_from_paste,
-)
+from pokemon_champions_planning_tool.ui.stores.rival_store import BATTLE_NAME, RivalStore, rival_from_species, rivals_from_meta_row, rivals_from_paste
 from pokemon_champions_planning_tool.domain.calc_state import RIVAL_FIELDS, PokemonState, RivalMember
 from test_ui_calc import catalogs
 

@@ -665,7 +665,7 @@ class PlansView(ft.Column):
         self._open_dialog(dialog)
 
     def _import_paste(self, dialog: PasteDialog, name: str, text: str, *, plan: Plan | None = None) -> None:
-        from ..calc.rival_store import rivals_from_text_or_url
+        from ...stores.rival_store import rivals_from_text_or_url
 
         dialog.set_busy(True)
 
@@ -727,7 +727,7 @@ class PlansView(ft.Column):
     def _rival_store(self):
         if self._rival_store_factory is not None:
             return self._rival_store_factory()
-        from ..calc.rival_store import RivalStore
+        from ...stores.rival_store import RivalStore
         return RivalStore()
 
     # -- dialogs --------------------------------------------------------------------------

@@ -18,7 +18,7 @@ from test_ui_team_store import _TeamStoreCase  # noqa: E402
 from pokemon_champions_planning_tool.ui import events  # noqa: E402
 from pokemon_champions_planning_tool.ui.context import AppContext  # noqa: E402
 from pokemon_champions_planning_tool.ui.help import SHORTCUTS, TIPS  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.rival_store import RivalStore  # noqa: E402
+from pokemon_champions_planning_tool.ui.stores.rival_store import RivalStore  # noqa: E402
 from pokemon_champions_planning_tool.domain.calc_state import CalcState, FieldState, PokemonState, SideConditions  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans import MemberRef, PinLink, PinRequest, PlanStore  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.dialogs import AddPlanDialog, LeadPairDialog, PasteDialog, PinDialog, PresetPickerDialog  # noqa: E402
@@ -493,7 +493,7 @@ class TestBattleFlow(_ViewCase):
 
     def test_a_changed_opponent_is_flagged(self):
         sc = self._add()
-        from pokemon_champions_planning_tool.ui.views.calc.rival_store import rivals_from_paste
+        from pokemon_champions_planning_tool.ui.stores.rival_store import rivals_from_paste
         members, _ = rivals_from_paste("Charizard\n- Heat Wave\n\nIncineroar\n- Fake Out", self.catalogs, source="Paste")
         self.plans.replace_opponent(self.plan.plan_id, members)
         self.view._reload_plans(keep=self.plan.plan_id)

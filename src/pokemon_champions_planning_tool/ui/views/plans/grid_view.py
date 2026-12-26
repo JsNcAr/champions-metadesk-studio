@@ -13,10 +13,9 @@ import flet as ft
 
 from ...tasks import is_mounted
 from ...theme import Accent, Palette, Radius, Space, alpha
-from ..calc.classes import CLASS_BG, CLASS_BORDER, CLASS_HELP
-from ..calc.dialogs.team_matrix import summarise
-from ..calc.hit import hit_text, speed_line
-from ....domain.calc_state import DOUBLES_ONLY, SWEEP_CLASSES, TERRAINS, WEATHERS, FieldState, PokemonState, SideConditions, TeamRating
+from ...components.rating_classes import CLASS_BG, CLASS_BORDER, CLASS_HELP
+from ...components.hit_text import hit_text, speed_line
+from ....domain.calc_state import summarise, DOUBLES_ONLY, SWEEP_CLASSES, TERRAINS, WEATHERS, FieldState, PokemonState, SideConditions, TeamRating
 from .components import species_sprite
 
 CELL_W = 96

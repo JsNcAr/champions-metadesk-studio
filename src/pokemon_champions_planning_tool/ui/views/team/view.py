@@ -24,8 +24,8 @@ from .dialogs.assign import AssignDialog
 from .dialogs.compare import CompareDialog
 from .dialogs.export_dialog import ExportDialog
 from .dialogs.import_dialog import ImportDialog
-from .dialogs.item_picker import ItemPickerDialog
-from .dialogs.move_picker import MovePickerDialog
+from ...components.item_picker import ItemPickerDialog
+from ...components.move_picker import MovePickerDialog
 from .library import LibraryCallbacks, TeamLibrary
 from .slot_card import SlotCallbacks, SlotCard
 from .status import health_summary

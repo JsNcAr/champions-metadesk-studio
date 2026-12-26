@@ -10,6 +10,8 @@ for the headings and style.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Fixed
 
 - **The team library could miss a change** made while it was still being read.

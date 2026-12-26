@@ -301,7 +301,21 @@ class SlotCard(ft.Container):
             self._inner.padding = Space.LG
             return
 
-        entry, member, form = slot.entry, slot.member, slot.form
+        self._show_identity(slot)
+        self._show_build(slot, fmt)
+        self._show_item(slot)
+        self._show_stat_changes(slot)
+        self._render_defense(slot)
+        self._show_guardrail(slot, fmt)
+        self._show_moves(slot)
+        self._show_spread(slot)
+        self._notes.value = slot.member.notes or ""
+        self._inner.content = self._filled_body
+        self._inner.padding = 0
+
+    def _show_identity(self, slot: SlotModel) -> None:
+        """The header: sprite, names, types, total, and the slot menu."""
+        entry, form = slot.entry, slot.form
         pokemon = entry.pokemon
         primary = form.types[0] if form.types else None
         self._header.bgcolor = alpha(type_color(primary), 0.30)
@@ -316,6 +330,10 @@ class SlotCard(ft.Container):
         self._planned.visible = entry.is_planned
         self._menu.items = self._menu_items()
 
+    def _show_build(self, slot: SlotModel, fmt: Format) -> None:
+        """Form, ability and Tera."""
+        entry, member, form = slot.entry, slot.member, slot.form
+        pokemon = entry.pokemon
         choices = slot.form_choices()
         self._form.segments = [ft.Segment(value=c.form_id, label=ft.Text(c.label if not c.is_mega else " ".join(c.label.replace(pokemon.display_name, "").split()) or c.label)) for c in choices]
         self._form.selected = [form.form_id]
@@ -332,6 +350,8 @@ class SlotCard(ft.Container):
         self._ability.value = current
         self._tera.value = member.tera_type or ""
 
+    def _show_item(self, slot: SlotModel) -> None:
+        """The held item and what it does."""
         if slot.item is not None:
             self._item_name.value = slot.item.display_name
             self._item_name.color = Palette.ON_SURFACE
@@ -343,6 +363,13 @@ class SlotCard(ft.Container):
             self._item_icon.content = item_icon(None, size=24)
             self._item_clear.visible = False
 
+        effect = (slot.item.short_effect or "") if slot.item is not None else ""
+        self._item_effect.value = effect
+        self._item_effect.tooltip = effect or None
+        self._item_effect.visible = bool(effect)
+
+    def _show_stat_changes(self, slot: SlotModel) -> None:
+        """A chip per stat the item or ability changes."""
         base, eff = slot.base_stats, slot.effective_stats
         deltas: list[ft.Control] = []
         if base is not None and eff is not None:
@@ -354,12 +381,10 @@ class SlotCard(ft.Container):
                     deltas[-1]._label.color = STAT_COLORS[stat]
         self._deltas.controls = deltas
         self._deltas.visible = bool(deltas)
-        effect = (slot.item.short_effect or "") if slot.item is not None else ""
-        self._item_effect.value = effect
-        self._item_effect.tooltip = effect or None
-        self._item_effect.visible = bool(effect)
-        self._render_defense(slot)
 
+    def _show_guardrail(self, slot: SlotModel, fmt: Format) -> None:
+        """What the validation has to say, if anything."""
+        form = slot.form
         v = slot.validation
         if v is not None and v.error:
             self._guardrail.show(v.error, "error")
@@ -370,6 +395,9 @@ class SlotCard(ft.Container):
         else:
             self._guardrail.hide()
 
+    def _show_moves(self, slot: SlotModel) -> None:
+        """The four moves and what they hit super-effectively."""
+        pokemon, form = slot.entry.pokemon, slot.form
         moves = list(slot.moves)[:4]
         for i, button in enumerate(self._moves):
             move = moves[i] if i < len(moves) else None
@@ -384,6 +412,9 @@ class SlotCard(ft.Container):
             self._coverage_label.value = f"Hits super-effectively · {len(hits)} types"
             self._coverage_chips.controls = [TypeChip(t, size="sm") for t in hits]
 
+    def _show_spread(self, slot: SlotModel) -> None:
+        """Nature and stat points."""
+        member, form = slot.member, slot.form
         # The spread editor is only reset when the slot's stored spread changed, so a
         # debounced save does not fight the slider being dragged.
         key = (form.form_id, member.nature, tuple(sorted((member.points or {}).items())))
@@ -391,9 +422,6 @@ class SlotCard(ft.Container):
             self._spread_key = key
             self._spread_editor.set_base_stats(form.stats)
             self._spread_editor.set_values(member.nature, member.points)
-        self._notes.value = member.notes or ""
-        self._inner.content = self._filled_body
-        self._inner.padding = 0
 
     def _render_defense(self, slot: SlotModel) -> None:
         groups = slot.matchups()

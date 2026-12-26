@@ -271,6 +271,59 @@ def validate_slot(slot: SlotModel, slots: list[SlotModel], fmt: Format | None = 
                                     mega=fmt.has(Mechanic.MEGA), one_mega_per_team=fmt.one_mega_per_team)
 
 
+def _size_check(filled: list[SlotModel]) -> HealthCheck:
+    if len(filled) < 6:
+        return HealthCheck("info", f"{len(filled)}/6", f"{6 - len(filled)} empty slot{'s' if 6 - len(filled) != 1 else ''}")
+    return HealthCheck("ok", "6/6", "Full team")
+
+
+def _item_checks(filled: list[SlotModel], duplicates: tuple[str, ...], fmt: Format) -> list[HealthCheck]:
+    checks: list[HealthCheck] = []
+    if duplicates and fmt.item_clause:
+        names = ", ".join(next(s.item.display_name for s in filled if s.item and s.item.canonical_id == d) for d in duplicates)
+        checks.append(HealthCheck("error", "Duplicate items", f"Held twice: {names}. Item Clause allows one of each."))
+    elif fmt.item_clause:
+        checks.append(HealthCheck("ok", "Items unique", "No duplicate held items"))
+    return checks
+
+
+def _mega_checks(mega_stones: int, fmt: Format) -> list[HealthCheck]:
+    checks: list[HealthCheck] = []
+    if not fmt.has(Mechanic.MEGA):
+        if mega_stones:
+            checks.append(HealthCheck("warn", f"{mega_stones} Mega Stone{'s' if mega_stones != 1 else ''}", "This team's format has no Mega Evolution"))
+    elif mega_stones > 1 and fmt.one_mega_per_team:
+        checks.append(HealthCheck("warn", f"{mega_stones} Mega Stones", "Only one Pokémon per team may Mega Evolve"))
+    elif mega_stones == 1:
+        checks.append(HealthCheck("ok", "1 Mega Stone", "One Mega Evolution available"))
+    return checks
+
+
+def _spread_checks(filled: list[SlotModel]) -> list[HealthCheck]:
+    checks: list[HealthCheck] = []
+    illegal = [(s.species_name, p) for s in filled if s.member is not None for p in validate_points(s.member.points)]
+    unspread = [s for s in filled if s.points_used == 0]
+    partial = [s for s in filled if 0 < s.points_used < MAX_POINTS_TOTAL]
+    if illegal:
+        checks.append(HealthCheck("error", "Illegal spread", "; ".join(f"{sp.title()}: {p}" for sp, p in illegal[:4])))
+    if unspread:
+        checks.append(HealthCheck("info", f"{len(unspread)} unspread", "No stat points yet: " + ", ".join(s.species_name.title() for s in unspread)))
+    if partial:
+        checks.append(HealthCheck("warn", f"{sum(s.points_left for s in partial)} points unused", " · ".join(f"{s.species_name.title()} {s.points_left} left" for s in partial)))
+    if not illegal and not unspread and not partial:
+        checks.append(HealthCheck("ok", "Spreads complete", f"Every slot uses all {MAX_POINTS_TOTAL} points"))
+    return checks
+
+
+def _move_checks(filled: list[SlotModel]) -> list[HealthCheck]:
+    checks: list[HealthCheck] = []
+    flagged = [(s.species_name, m) for s in filled for m in s.illegal_moves]
+    if flagged:
+        detail = "; ".join(f"{sp.title()}: {m}" for sp, m in flagged[:6])
+        checks.append(HealthCheck("warn", f"{len(flagged)} move{'s' if len(flagged) != 1 else ''} flagged", f"Not in the Champions learnset — {detail}"))
+    return checks
+
+
 def summarize(slots: list[SlotModel], fmt: Format | None = None) -> TeamSummary:
     filled = [s for s in slots if s.filled]
     if not filled:
@@ -291,38 +344,13 @@ def summarize(slots: list[SlotModel], fmt: Format | None = None) -> TeamSummary:
     planned = sum(1 for s in filled if s.is_planned)
 
     fmt = fmt or BUILTIN_FORMATS[0]
-    checks: list[HealthCheck] = []
-    if len(filled) < 6:
-        checks.append(HealthCheck("info", f"{len(filled)}/6", f"{6 - len(filled)} empty slot{'s' if 6 - len(filled) != 1 else ''}"))
-    else:
-        checks.append(HealthCheck("ok", "6/6", "Full team"))
-    if duplicates and fmt.item_clause:
-        names = ", ".join(next(s.item.display_name for s in filled if s.item and s.item.canonical_id == d) for d in duplicates)
-        checks.append(HealthCheck("error", "Duplicate items", f"Held twice: {names}. Item Clause allows one of each."))
-    elif fmt.item_clause:
-        checks.append(HealthCheck("ok", "Items unique", "No duplicate held items"))
-    if not fmt.has(Mechanic.MEGA):
-        if mega_stones:
-            checks.append(HealthCheck("warn", f"{mega_stones} Mega Stone{'s' if mega_stones != 1 else ''}", "This team's format has no Mega Evolution"))
-    elif mega_stones > 1 and fmt.one_mega_per_team:
-        checks.append(HealthCheck("warn", f"{mega_stones} Mega Stones", "Only one Pokémon per team may Mega Evolve"))
-    elif mega_stones == 1:
-        checks.append(HealthCheck("ok", "1 Mega Stone", "One Mega Evolution available"))
-    illegal = [(s.species_name, p) for s in filled if s.member is not None for p in validate_points(s.member.points)]
-    unspread = [s for s in filled if s.points_used == 0]
-    partial = [s for s in filled if 0 < s.points_used < MAX_POINTS_TOTAL]
-    if illegal:
-        checks.append(HealthCheck("error", "Illegal spread", "; ".join(f"{sp.title()}: {p}" for sp, p in illegal[:4])))
-    if unspread:
-        checks.append(HealthCheck("info", f"{len(unspread)} unspread", "No stat points yet: " + ", ".join(s.species_name.title() for s in unspread)))
-    if partial:
-        checks.append(HealthCheck("warn", f"{sum(s.points_left for s in partial)} points unused", " · ".join(f"{s.species_name.title()} {s.points_left} left" for s in partial)))
-    if not illegal and not unspread and not partial:
-        checks.append(HealthCheck("ok", "Spreads complete", f"Every slot uses all {MAX_POINTS_TOTAL} points"))
-    flagged = [(s.species_name, m) for s in filled for m in s.illegal_moves]
-    if flagged:
-        detail = "; ".join(f"{sp.title()}: {m}" for sp, m in flagged[:6])
-        checks.append(HealthCheck("warn", f"{len(flagged)} move{'s' if len(flagged) != 1 else ''} flagged", f"Not in the Champions learnset — {detail}"))
+    checks = [
+        _size_check(filled),
+        *_item_checks(filled, duplicates, fmt),
+        *_mega_checks(mega_stones, fmt),
+        *_spread_checks(filled),
+        *_move_checks(filled),
+    ]
     if planned:
         checks.append(HealthCheck("info", f"{planned} planned", f"{planned} template{'s' if planned != 1 else ''} not yet in your box"))
 

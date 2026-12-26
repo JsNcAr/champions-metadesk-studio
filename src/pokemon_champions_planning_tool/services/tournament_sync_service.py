@@ -54,6 +54,7 @@ from ..infrastructure.providers import (
     PokepastProvider,
     VictoryRoadProvider,
     VRPasteProvider,
+    LimitlessStanding,
 )
 from .showdown_service import parse_showdown_text
 from .tournament_service import TournamentService
@@ -212,6 +213,117 @@ def _parse_showdown_members(showdown_text: str) -> list[tuple[str, str]]:
     return members
 
 
+def _as_utc(moment: datetime | None) -> datetime | None:
+    if moment is not None and moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment
+
+
+def _record_listed_tournaments(
+    repo: TournamentRepository, tournaments: list, pending_ids: set[str], force: bool
+) -> tuple[list[str], dict[str, datetime], int]:
+    """Store the metadata of every listed tournament and say which still need standings.
+
+    Returns (raw ids needing standings, raw id -> listed date, how many were skipped as
+    already complete). Tournaments arrive newest first, so the backlog drains from the most
+    recent events downwards.
+    """
+    needs_standings: list[str] = []
+    listed_dates: dict[str, datetime] = {}
+    skipped = 0
+    for t_dto in tournaments:
+        t_id = f"limitless-{t_dto.id}"
+        existing = repo.get_tournament(t_id)
+        listed_dates[t_dto.id] = t_dto.date
+
+        if existing and existing.standings_synced and not force:
+            skipped += 1
+            continue
+
+        repo.upsert_tournament(TournamentRecord(
+            tournament_id=t_id,
+            name=t_dto.name,
+            event_date=t_dto.date,
+            format_regulation=normalize_format_regulation(t_dto.format_code, tournament_name=t_dto.name),
+            game_platform="Pokémon Champions",
+            organizer=t_dto.organizer,
+            location="Limitless Online",
+            total_players=t_dto.player_count,
+            source_url=f"https://play.limitlesstcg.com/tournament/{t_dto.id}",
+            event_tier=classify_event_tier(t_dto.name, t_dto.organizer),
+            battle_format=t_dto.battle_format,
+        ))
+        if existing is None or t_id in pending_ids or force:
+            needs_standings.append(t_dto.id)
+
+    # Tournaments listed by an earlier run whose standings are still pending are part
+    # of the backlog even though the incremental listing no longer returns them.
+    listed_now = set(needs_standings)
+    for t_id in sorted(pending_ids):
+        raw = t_id.removeprefix("limitless-")
+        if raw not in listed_now:
+            needs_standings.append(raw)
+            listed_now.add(raw)
+    return needs_standings, listed_dates, skipped
+
+
+def _has_started(repo: TournamentRepository, raw_id: str, listed_dates: dict[str, datetime], now: datetime) -> bool:
+    date = listed_dates.get(raw_id)
+    if date is None:
+        record = repo.get_tournament(f"limitless-{raw_id}")
+        date = record.event_date if record else None
+    return date is None or _as_utc(date) <= now
+
+
+def _limitless_team(t_id: str, standing: LimitlessStanding) -> tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]] | None:
+    """The records for one standing, or None when it published no decklist."""
+    showdown_text = _assemble_showdown(standing.members)
+    if not showdown_text:
+        return None
+    team = TournamentTeamRecord(
+        tournament_id=t_id,
+        player_name=standing.player_handle,
+        placement=standing.placement,
+        standing_label=f"Place #{standing.placement}",
+        showdown_text=showdown_text,
+        source_dataset="limitless_api",
+        sync_source="limitless",
+    )
+    members: list[TournamentTeamMemberRecord] = []
+    for slot, member in enumerate(standing.members, start=1):
+        # The API's canonical_id is already the PokéAPI slug; fall back to the display name.
+        canonical_id = member.canonical_id if member.canonical_id else format_api_name(member.display_name)
+        members.append(TournamentTeamMemberRecord(
+            slot_position=slot,
+            canonical_id=canonical_id,
+            species_name=member.display_name,
+            base_canonical_id=base_canonical_id(canonical_id),
+            moves=[move for raw in member.moves if (move := clean_roster_field(raw))],
+            nature=normalize_nature(member.nature),
+            item=clean_roster_field(member.item),
+            ability=clean_roster_field(member.ability),
+        ))
+    return team, members
+
+
+def _promote_regulation(repo: TournamentRepository, t_id: str, entries: list) -> None:
+    """Move a tournament to the later regulation its rosters show it was played under."""
+    tourney = repo.get_tournament(t_id)
+    if tourney is None:
+        return
+    roster_species = [
+        species
+        for _, members in entries
+        for member in members
+        for species in (member.canonical_id, member.base_canonical_id)
+        if species
+    ]
+    promoted = infer_roster_regulation(tourney.format_regulation, tourney.name, roster_species)
+    if promoted and promoted != tourney.format_regulation:
+        tourney.format_regulation = promoted
+        repo.upsert_tournament(tourney)
+
+
 def _sync_limitless(
     session: Session,
     repo: TournamentRepository,
@@ -238,8 +350,6 @@ def _sync_limitless(
     )
 
     fetched_count = len(tournaments)
-    teams_added = 0
-    skipped_count = 0
     now = datetime.now(timezone.utc)
     grace = timedelta(days=RECENT_EVENT_GRACE_DAYS)
     window_start = now - timedelta(days=max_age_days)
@@ -247,63 +357,11 @@ def _sync_limitless(
     # Only tournaments inside the sync window are worth standings requests; a pending
     # event that has aged past the window is simply left alone.
     pending_ids = repo.list_tournament_ids_pending_standings(source_prefix="limitless-", since=window_start)
-
-    # Persist metadata for every listed tournament and decide which still need
-    # standings. Tournaments are returned newest-first, so the backlog drains from
-    # the most recent events downwards.
-    needs_standings: list[str] = []
-    listed_dates: dict[str, datetime] = {}
-    for t_dto in tournaments:
-        t_id = f"limitless-{t_dto.id}"
-        existing = repo.get_tournament(t_id)
-        listed_dates[t_dto.id] = t_dto.date
-
-        if existing and existing.standings_synced and not force:
-            skipped_count += 1
-            continue
-
-        norm_format = normalize_format_regulation(t_dto.format_code)
-        norm_format = normalize_format_regulation(t_dto.format_code, tournament_name=t_dto.name)
-        t_record = TournamentRecord(
-            tournament_id=t_id,
-            name=t_dto.name,
-            event_date=t_dto.date,
-            format_regulation=norm_format,
-            game_platform="Pokémon Champions",
-            organizer=t_dto.organizer,
-            location="Limitless Online",
-            total_players=t_dto.player_count,
-            source_url=f"https://play.limitlesstcg.com/tournament/{t_dto.id}",
-            event_tier=classify_event_tier(t_dto.name, t_dto.organizer),
-            battle_format=t_dto.battle_format,
-        )
-        repo.upsert_tournament(t_record)
-        if existing is None or t_id in pending_ids or force:
-            needs_standings.append(t_dto.id)
-
-    # Tournaments listed by an earlier run whose standings are still pending are part
-    # of the backlog even though the incremental listing no longer returns them.
-    listed_now = set(needs_standings)
-    for t_id in sorted(pending_ids):
-        raw = t_id.removeprefix("limitless-")
-        if raw not in listed_now:
-            needs_standings.append(raw)
-            listed_now.add(raw)
+    needs_standings, listed_dates, skipped_count = _record_listed_tournaments(repo, tournaments, pending_ids, force)
 
     # An event that has not started has no standings to fetch; requesting them only
     # spends the rate budget. It stays pending and is fetched once its date has passed.
-    def _has_started(raw_id: str) -> bool:
-        date = listed_dates.get(raw_id)
-        if date is None:
-            record = repo.get_tournament(f"limitless-{raw_id}")
-            date = record.event_date if record else None
-        if date is None:
-            return True
-        if date.tzinfo is None:
-            date = date.replace(tzinfo=timezone.utc)
-        return date <= now
-
-    not_started = [raw for raw in needs_standings if not _has_started(raw)]
+    not_started = [raw for raw in needs_standings if not _has_started(repo, raw, listed_dates, now)]
     needs_standings = [raw for raw in needs_standings if raw not in set(not_started)]
 
     planned = min(len(needs_standings), _MAX_STANDINGS_PER_RUN)
@@ -321,70 +379,21 @@ def _sync_limitless(
     backlog_remaining = len(needs_standings) - len(standings_batch) + len(not_started)
     retry_recent = 0
 
+    teams_added = 0
     for index, (raw_id, standings_list) in enumerate(standings_batch.items(), start=1):
         t_id = f"limitless-{raw_id}"
         # Replace rather than append, so a forced re-sync cannot duplicate rosters.
         repo.delete_teams_for_tournament(t_id)
-        entries: list[tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]] = []
-
-        for s in standings_list:
-            showdown_txt = _assemble_showdown(s.members)
-            if not showdown_txt:
-                continue
-
-            team_record = TournamentTeamRecord(
-                tournament_id=t_id,
-                player_name=s.player_handle,
-                placement=s.placement,
-                standing_label=f"Place #{s.placement}",
-                showdown_text=showdown_txt,
-                source_dataset="limitless_api",
-                sync_source="limitless",
-            )
-
-            # canonical_id from Limitless API is already the PokéAPI slug
-            members: list[TournamentTeamMemberRecord] = []
-            for idx, m in enumerate(s.members, start=1):
-                # Use api canonical_id directly; fall back to format_api_name on display_name
-                canon_id = m.canonical_id if m.canonical_id else format_api_name(m.display_name)
-                members.append(
-                    TournamentTeamMemberRecord(
-                        slot_position=idx,
-                        canonical_id=canon_id,
-                        species_name=m.display_name,
-                        base_canonical_id=base_canonical_id(canon_id),
-                        moves=[mc for mv in m.moves if (mc := clean_roster_field(mv))],
-                        nature=normalize_nature(m.nature),
-                        item=clean_roster_field(m.item),
-                        ability=clean_roster_field(m.ability),
-                    )
-                )
-
-            entries.append((team_record, members))
-
+        entries = [team for standing in standings_list if (team := _limitless_team(t_id, standing)) is not None]
         teams_added += repo.save_teams(entries)
-        tourney = repo.get_tournament(t_id)
-        if tourney is not None:
-            roster_species = [
-                s
-                for _, members in entries
-                for m in members
-                for s in (m.canonical_id, m.base_canonical_id)
-                if s
-            ]
-            promoted = infer_roster_regulation(tourney.format_regulation, tourney.name, roster_species)
-            if promoted and promoted != tourney.format_regulation:
-                tourney.format_regulation = promoted
-                repo.upsert_tournament(tourney)
+        _promote_regulation(repo, t_id, entries)
         _report(on_progress, "standings", f"Saved standings {index} of {len(standings_batch)}", done=index, total=len(standings_batch), teams=teams_added)
 
         # The request succeeded, so this tournament leaves the backlog even when the
         # event published no decklists at all — otherwise it would be retried forever.
         # The one exception is an event that ran in the last few days: decklists are
         # published when it finishes, so an empty answer that soon is "not yet".
-        date = listed_dates.get(raw_id)
-        if date is not None and date.tzinfo is None:
-            date = date.replace(tzinfo=timezone.utc)
+        date = _as_utc(listed_dates.get(raw_id))
         if not standings_list and date is not None and now - date < grace:
             retry_recent += 1
             backlog_remaining += 1
@@ -506,6 +515,155 @@ def _calendar_is_stale(repo: TournamentRepository, now: datetime) -> bool:
     return now - checked > timedelta(hours=VICTORY_ROAD_CALENDAR_MAX_AGE_HOURS)
 
 
+def _discover_official_events(
+    repo: TournamentRepository, vr: VictoryRoadProvider, force: bool, now: datetime, on_progress: ProgressCallback | None
+) -> int:
+    """Store new events from the season calendars and the built-in registry; how many."""
+    discovered = 0
+    if force or _calendar_is_stale(repo, now):
+        calendar_checked = False
+        _report(on_progress, "official", "Checking Victory Road's season calendar…")
+        for season in (now.year, now.year + 1):
+            try:
+                events = vr.fetch_season_calendar(season)
+            except Exception as exc:  # noqa: BLE001 - discovery is best-effort
+                log.warning(f"Victory Road calendar {season} unavailable: {exc}")
+                continue
+            calendar_checked = True
+            for ev in events or []:
+                if _register_official_event(repo, ev.to_meta(), event_date=ev.date):
+                    discovered += 1
+        if calendar_checked:
+            repo.set_state(_VR_CALENDAR_STATE_KEY, now.isoformat())
+    for meta in OFFICIAL_EVENT_SLUGS:
+        if _register_official_event(repo, meta):
+            discovered += 1
+    return discovered
+
+
+def _record_missing_results(repo: TournamentRepository, record: TournamentRecord, now: datetime, network_error: bool) -> bool:
+    """Note an event page without a team list. True if it will be tried again later
+    because no list has been published (not because the request failed)."""
+    message, give_up = _vr_no_sheets_message(record, now, network_error)
+    # The message keeps its ⚠️/ℹ️ prefix for the sync report; the log has the level.
+    log.log(logging.WARNING if message.startswith("⚠️") else logging.INFO, message.split(" ", 1)[1])
+    t_id = record.tournament_id
+    if give_up:
+        repo.mark_standings_synced(t_id, True)
+        repo.set_state(_vr_retry_key(t_id), "")
+    elif not network_error:
+        repo.set_state(_vr_retry_key(t_id), now.isoformat())
+        return True
+    return False
+
+
+def _upsert_official_event(repo: TournamentRepository, record: TournamentRecord, ev) -> None:
+    """Fill in a pending event from what its results page says."""
+    regulation = normalize_format_regulation(ev.format_regulation, tournament_name=record.name)
+    repo.upsert_tournament(TournamentRecord(
+        tournament_id=record.tournament_id,
+        name=record.name,
+        event_date=record.event_date,
+        format_regulation=regulation if regulation != "Unknown" else record.format_regulation,
+        game_platform=ev.game_platform or record.game_platform,
+        organizer="Play! Pokémon Premier Events",
+        location=record.location or ev.location,
+        total_players=ev.total_players,
+        source_url=f"https://victoryroad.pro/{ev.slug}/",
+        event_tier=classify_event_tier(record.name, "Play! Pokémon Premier Events"),
+    ))
+
+
+def _sheets_to_fetch(repo: TournamentRepository, t_id: str, ev, force: bool) -> list:
+    """The standings whose paste still has to be read."""
+    if force:
+        # Replace rather than append, so a forced re-sync cannot duplicate rosters.
+        repo.delete_teams_for_tournament(t_id)
+        already_stored: set[str] = set()
+    else:
+        # Resume: keep the teams a previous run managed to fetch, and repair any
+        # placeholder 'Unknown Player' names now that plain-name scraping is supported.
+        already_stored = repo.list_paste_urls_for_tournament(t_id)
+        names_by_url = {
+            st.paste_url: st.player_name
+            for st in ev.standings
+            if st.paste_url and st.player_name and st.player_name != "Unknown Player"
+        }
+        repo.repair_unknown_player_names(t_id, names_by_url)
+    return [st for st in ev.standings
+            if st.paste_id and st.placement <= VICTORY_ROAD_MAX_PLACEMENT and not (st.paste_url and st.paste_url in already_stored)]
+
+
+def _fetch_paste(st, pokepast: PokepastProvider, vrpaste: VRPasteProvider) -> tuple[str, list[tuple[str, str]]]:
+    """(Showdown text, [(canonical_id, species_name)]) of one sheet; raises if unreadable."""
+    if st.paste_provider == "pokepast":
+        text = _with_one_retry(lambda: pokepast.fetch_by_id(st.paste_id)).get("paste", "")
+        return text, _parse_showdown_members(text)
+    if st.paste_provider == "vrpaste":
+        data = _with_one_retry(lambda: vrpaste.fetch_by_id(st.paste_id))
+        return _assemble_showdown(data.members), [(format_api_name(m.display_name), m.display_name) for m in data.members]
+    return "", []
+
+
+def _victory_road_team(
+    t_id: str, st, showdown_text: str, members_raw: list[tuple[str, str]]
+) -> tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]:
+    team = TournamentTeamRecord(
+        tournament_id=t_id,
+        player_name=st.player_name,
+        placement=st.placement,
+        standing_label=f"Place #{st.placement}" if st.placement > 0 else "Participant",
+        pokepast_url=st.paste_url,
+        showdown_text=showdown_text,
+        source_dataset="victory_road_pro",
+        sync_source="victory_road",
+        division=st.division,
+    )
+    try:
+        parsed_slots = list(parse_showdown_text(showdown_text).slots)
+    except Exception:
+        parsed_slots = []
+    member_moves = _moves_by_slot(showdown_text)
+    members: list[TournamentTeamMemberRecord] = []
+    for pos, (canonical_id, species_name) in enumerate(members_raw[:6], start=1):
+        slot = parsed_slots[pos - 1] if pos - 1 < len(parsed_slots) else None
+        raw_moves = list(slot.moves) if (slot and slot.moves) else (member_moves[pos - 1] if pos - 1 < len(member_moves) else [])
+        members.append(TournamentTeamMemberRecord(
+            slot_position=pos,
+            canonical_id=canonical_id,
+            species_name=species_name,
+            base_canonical_id=base_canonical_id(canonical_id),
+            moves=[move for raw in raw_moves if (move := clean_roster_field(raw))],
+            nature=normalize_nature(slot.nature) if slot else None,
+            item=clean_roster_field(slot.item_name) if slot else None,
+            ability=clean_roster_field(slot.ability_name) if slot else None,
+        ))
+    return team, members
+
+
+def _read_sheets(
+    t_id: str, event_name: str, sheets: list, pokepast: PokepastProvider, vrpaste: VRPasteProvider,
+    on_progress: ProgressCallback | None, teams_so_far: int,
+) -> tuple[list, int]:
+    """Fetch each sheet's paste; (team entries to save, how many could not be fetched)."""
+    entries: list[tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]] = []
+    errors = 0
+    for st in sheets:
+        _report(on_progress, "pastes", f"{event_name}: fetching team {len(entries) + errors + 1} of {len(sheets)}", done=len(entries) + errors, total=len(sheets), teams=teams_so_far)
+        try:
+            showdown_text, members_raw = _fetch_paste(st, pokepast, vrpaste)
+        except Exception as exc:  # noqa: BLE001 - one bad paste must not lose the event
+            host = "Pokepast" if st.paste_provider == "pokepast" else "VRPaste"
+            log.warning(f"Could not fetch {host} '{st.paste_id}' for {st.player_name}: {exc}")
+            errors += 1
+            continue
+        if _PASTE_DELAY_S:
+            time.sleep(_PASTE_DELAY_S)
+        if showdown_text:
+            entries.append(_victory_road_team(t_id, st, showdown_text, members_raw))
+    return entries, errors
+
+
 def _sync_victory_road(
     session: Session,
     repo: TournamentRepository,
@@ -532,26 +690,7 @@ def _sync_victory_road(
     vrpaste = vrpaste_provider or VRPasteProvider()
     now = datetime.now(timezone.utc)
 
-    # -- discovery -------------------------------------------------------------------------
-    discovered = 0
-    calendar_checked = False
-    if force or _calendar_is_stale(repo, now):
-        _report(on_progress, "official", "Checking Victory Road's season calendar…")
-        for season in (now.year, now.year + 1):
-            try:
-                events = vr.fetch_season_calendar(season)
-            except Exception as exc:  # noqa: BLE001 - discovery is best-effort
-                log.warning(f"Victory Road calendar {season} unavailable: {exc}")
-                continue
-            calendar_checked = True
-            for ev in events or []:
-                if _register_official_event(repo, ev.to_meta(), event_date=ev.date):
-                    discovered += 1
-        if calendar_checked:
-            repo.set_state(_VR_CALENDAR_STATE_KEY, now.isoformat())
-    for meta in OFFICIAL_EVENT_SLUGS:
-        if _register_official_event(repo, meta):
-            discovered += 1
+    discovered = _discover_official_events(repo, vr, force, now, on_progress)
 
     # -- queue -------------------------------------------------------------------------------
     queue = repo.list_official_events(ended_before=now, pending_only=not force)
@@ -575,124 +714,16 @@ def _sync_victory_road(
         if ev is None:
             # ``is True``: providers without the flag (and test doubles) mean "no team list".
             network_error = getattr(vr, "last_fetch_failed", False) is True
-            message, give_up = _vr_no_sheets_message(record, now, network_error)
-            # The message keeps its ⚠️/ℹ️ prefix for the sync report; the log has the level.
-            log.log(logging.WARNING if message.startswith("⚠️") else logging.INFO, message.split(" ", 1)[1])
-            if give_up:
-                repo.mark_standings_synced(t_id, True)
-                repo.set_state(_vr_retry_key(t_id), "")
-            elif not network_error:
-                repo.set_state(_vr_retry_key(t_id), now.isoformat())
-                awaiting_lists += 1
+            awaiting_lists += _record_missing_results(repo, record, now, network_error)
             no_results += 1
             continue
         fetched_count += 1
         repo.set_state(_vr_retry_key(t_id), "")
 
-        norm_format = normalize_format_regulation(ev.format_regulation)
-        norm_format = normalize_format_regulation(ev.format_regulation, tournament_name=record.name)
-        t_record = TournamentRecord(
-            tournament_id=t_id,
-            name=record.name,
-            event_date=record.event_date,
-            format_regulation=norm_format if norm_format != "Unknown" else record.format_regulation,
-            game_platform=ev.game_platform or record.game_platform,
-            organizer="Play! Pokémon Premier Events",
-            location=record.location or ev.location,
-            total_players=ev.total_players,
-            source_url=f"https://victoryroad.pro/{ev.slug}/",
-            event_tier=classify_event_tier(record.name, "Play! Pokémon Premier Events"),
-        )
-        repo.upsert_tournament(t_record)
-        if force:
-            # Replace rather than append, so a forced re-sync cannot duplicate rosters.
-            repo.delete_teams_for_tournament(t_id)
-            already_stored: set[str] = set()
-        else:
-            # Resume: keep the teams a previous run managed to fetch, and repair any
-            # placeholder 'Unknown Player' names now that plain-name scraping is supported.
-            already_stored = repo.list_paste_urls_for_tournament(t_id)
-            names_by_url = {
-                st.paste_url: st.player_name
-                for st in ev.standings
-                if st.paste_url and st.player_name and st.player_name != "Unknown Player"
-            }
-            repo.repair_unknown_player_names(t_id, names_by_url)
-        event_errors = 0
-        entries: list[tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]] = []
-        wanted = [st for st in ev.standings if st.paste_id and st.placement <= VICTORY_ROAD_MAX_PLACEMENT and not (st.paste_url and st.paste_url in already_stored)]
-
-        for st in wanted:
-            _report(on_progress, "pastes", f"{record.name}: fetching team {len(entries) + event_errors + 1} of {len(wanted)}", done=len(entries) + event_errors, total=len(wanted), teams=teams_added)
-
-            showdown_text = ""
-            members_raw: list[tuple[str, str]] = []  # (canonical_id, species_name)
-
-            if st.paste_provider == "pokepast":
-                try:
-                    pdata = _with_one_retry(lambda paste_id=st.paste_id: pokepast.fetch_by_id(paste_id))
-                    showdown_text = pdata.get("paste", "")
-                    members_raw = _parse_showdown_members(showdown_text)
-                except Exception as exc:
-                    log.warning(f"Could not fetch Pokepast '{st.paste_id}' for {st.player_name}: {exc}")
-                    paste_errors += 1
-                    event_errors += 1
-                    continue
-
-            elif st.paste_provider == "vrpaste":
-                try:
-                    vr_data = _with_one_retry(lambda paste_id=st.paste_id: vrpaste.fetch_by_id(paste_id))
-                    showdown_text = _assemble_showdown(vr_data.members)
-                    for m in vr_data.members:
-                        members_raw.append((format_api_name(m.display_name), m.display_name))
-                except Exception as exc:
-                    log.warning(f"Could not fetch VRPaste '{st.paste_id}' for {st.player_name}: {exc}")
-                    paste_errors += 1
-                    event_errors += 1
-                    continue
-            if _PASTE_DELAY_S:
-                time.sleep(_PASTE_DELAY_S)
-
-            if not showdown_text:
-                continue
-
-            team_record = TournamentTeamRecord(
-                tournament_id=t_id,
-                player_name=st.player_name,
-                placement=st.placement,
-                standing_label=f"Place #{st.placement}" if st.placement > 0 else "Participant",
-                pokepast_url=st.paste_url,
-                showdown_text=showdown_text,
-                source_dataset="victory_road_pro",
-                sync_source="victory_road",
-                division=st.division,
-            )
-
-            try:
-                parsed_slots = list(parse_showdown_text(showdown_text).slots)
-            except Exception:
-                parsed_slots = []
-            member_moves = _moves_by_slot(showdown_text)
-            members: list[TournamentTeamMemberRecord] = []
-            for pos, (cid, sname) in enumerate(members_raw[:6], start=1):
-                slot = parsed_slots[pos - 1] if pos - 1 < len(parsed_slots) else None
-                raw_moves = list(slot.moves) if (slot and slot.moves) else (member_moves[pos - 1] if pos - 1 < len(member_moves) else [])
-                m_moves = [mc for mv in raw_moves if (mc := clean_roster_field(mv))]
-                members.append(
-                    TournamentTeamMemberRecord(
-                        slot_position=pos,
-                        canonical_id=cid,
-                        species_name=sname,
-                        base_canonical_id=base_canonical_id(cid),
-                        moves=m_moves,
-                        nature=normalize_nature(slot.nature) if slot else None,
-                        item=clean_roster_field(slot.item_name) if slot else None,
-                        ability=clean_roster_field(slot.ability_name) if slot else None,
-                    )
-                )
-
-            entries.append((team_record, members))
-
+        _upsert_official_event(repo, record, ev)
+        sheets = _sheets_to_fetch(repo, t_id, ev, force)
+        entries, event_errors = _read_sheets(t_id, record.name, sheets, pokepast, vrpaste, on_progress, teams_added)
+        paste_errors += event_errors
         teams_added += repo.save_teams(entries)
         added_count += 1
         # Only a complete event leaves the backlog; a partial one is re-read next run

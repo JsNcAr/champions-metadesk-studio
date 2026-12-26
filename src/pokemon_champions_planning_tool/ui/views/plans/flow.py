@@ -308,74 +308,106 @@ def validate(plan: Plan, sc: Scenario, mine: dict[str, Any], *, can_mega: CanMeg
     not in a moveset, their slots changed by Edit as paste. Never raises.
 
     ``mine`` maps box entry id -> the team member's calc state (``.moves``)."""
-    issues: list[Issue] = []
+    check = _Check(plan, sc, mine, can_mega, name)
     lead, back = brought(plan, sc)
-    for ref in lead + back:
-        if ref.box_entry_id not in mine:
-            issues.append(Issue(f"{name(ref)} is no longer in the team"))
-
-    def check_opp(ref: OppRef | None, **where: Any) -> None:
-        if ref is None:
-            return
-        if not 0 <= ref.index < len(plan.opponent):
-            issues.append(Issue(f"Their slot {ref.index + 1} no longer exists", **where))
-        elif ref.species and plan.opponent[ref.index].pokemon.species != ref.species:
-            issues.append(Issue(f"Their slot {ref.index + 1} changed (was {ref.species.replace('-', ' ').title()})", **where))
-
+    issues = [Issue(f"{name(ref)} is no longer in the team") for ref in lead + back if ref.box_entry_id not in mine]
     for ref in sc.their_lead:
-        check_opp(ref)
+        issues += check.opponent(ref)
     lines: list[Where] = [None, *range(len(sc.branches))]
     for where in lines:
         if where is not None:
-            br = sc.branches[where]
-            if br.after_turn > len(sc.turns):
-                issues.append(Issue(f"This “If…” comes after T{br.after_turn}, which no longer exists", where))
-            if br.kind == "ko" and br.ko is None:
-                issues.append(Issue("Pick which of yours is KO'd", where))
-            if br.kind == "ko" and br.ko is not None:
-                before = board_at(plan, sc, br.after_turn, can_mega=can_mega) if br.after_turn <= len(sc.turns) else None
-                if before is not None and not (_same(before.left, br.ko) or _same(before.right, br.ko)):
-                    issues.append(Issue(f"{name(br.ko)} isn't on the field after T{br.after_turn}", where))
-                if br.replacement is not None and before is not None and not any(_same(b, br.replacement) for b in before.bench):
-                    issues.append(Issue(f"{name(br.replacement)} isn't in the back to come in", where))
+            issues += check.branch(where)
         for i, turn in enumerate(sc.turns_of(where)):
-            board = board_at(plan, sc, i, where, can_mega=can_mega)
-            claimed: list[MemberRef] = []
-            for ref in turn.their_field:
-                check_opp(ref, where=where, turn=i)
-            for slot, action in enumerate(turn.actions):
-                who = board.slot(slot)
-                at = {"where": where, "turn": i, "slot": slot}
-                if action.empty:
-                    continue
-                if who is None:
-                    issues.append(Issue("Nobody is on this side of the field", **at))
-                    continue
-                if action.kind == "move":
-                    known = getattr(mine.get(who.box_entry_id), "moves", None)
-                    if known is not None and action.move not in [m for m in known if m]:
-                        issues.append(Issue(f"{name(who)} doesn't know {action.move}", **at))
-                    check_opp(action.foe, **at)
-                if action.kind == "switch":
-                    if not any(_same(b, action.switch_to) for b in board.bench):
-                        issues.append(Issue(f"Can't switch to {name(action.switch_to) if action.switch_to else '?'}: not in the back", **at))
-                    elif any(_same(c, action.switch_to) for c in claimed):
-                        issues.append(Issue(f"{name(action.switch_to)} is already coming in on the other side", **at))
-                    else:
-                        claimed.append(action.switch_to)
-                    if action.mega:
-                        issues.append(Issue("Mega Evolution needs an attack, not a switch", **at))
-                elif action.mega:
-                    if board.mega_by is not None and board.mega_by != who.box_entry_id:
-                        issues.append(Issue("Only one Mega Evolution per battle", **at))
-                    elif board.mega_by == who.box_entry_id:
-                        issues.append(Issue(f"{name(who)} has already Mega Evolved", **at))
-                    elif not can_mega(who.box_entry_id):
-                        issues.append(Issue(f"{name(who)} can't Mega Evolve (no Mega Stone)", **at))
+            issues += check.turn(where, i, turn)
     return issues
 
 
-# -- editing (each returns a new scenario) ---------------------------------------------------------------
+class _Check:
+    """The rules ``validate`` applies, one method per thing that can stop fitting."""
+
+    def __init__(self, plan: Plan, sc: Scenario, mine: dict[str, Any], can_mega: CanMega, name: Callable[[MemberRef], str]) -> None:
+        self.plan, self.sc, self.mine = plan, sc, mine
+        self.can_mega, self.name = can_mega, name
+
+    def opponent(self, ref: OppRef | None, **at: Any) -> list[Issue]:
+        if ref is None:
+            return []
+        if not 0 <= ref.index < len(self.plan.opponent):
+            return [Issue(f"Their slot {ref.index + 1} no longer exists", **at)]
+        if ref.species and self.plan.opponent[ref.index].pokemon.species != ref.species:
+            return [Issue(f"Their slot {ref.index + 1} changed (was {ref.species.replace('-', ' ').title()})", **at)]
+        return []
+
+    def branch(self, where: int) -> list[Issue]:
+        """The "If…" itself: the turn it follows, who is KO'd and who comes in."""
+        br = self.sc.branches[where]
+        issues: list[Issue] = []
+        reached = br.after_turn <= len(self.sc.turns)
+        if not reached:
+            issues.append(Issue(f"This “If…” comes after T{br.after_turn}, which no longer exists", where))
+        if br.kind != "ko":
+            return issues
+        if br.ko is None:
+            issues.append(Issue("Pick which of yours is KO'd", where))
+            return issues
+        if not reached:
+            return issues
+        before = board_at(self.plan, self.sc, br.after_turn, can_mega=self.can_mega)
+        if not (_same(before.left, br.ko) or _same(before.right, br.ko)):
+            issues.append(Issue(f"{self.name(br.ko)} isn't on the field after T{br.after_turn}", where))
+        if br.replacement is not None and not any(_same(b, br.replacement) for b in before.bench):
+            issues.append(Issue(f"{self.name(br.replacement)} isn't in the back to come in", where))
+        return issues
+
+    def turn(self, where: Where, i: int, turn: Turn) -> list[Issue]:
+        board = board_at(self.plan, self.sc, i, where, can_mega=self.can_mega)
+        issues: list[Issue] = []
+        for ref in turn.their_field:
+            issues += self.opponent(ref, where=where, turn=i)
+        claimed: list[MemberRef] = []     # who is already switching in this turn
+        for slot, action in enumerate(turn.actions):
+            if action.empty:
+                continue
+            who = board.slot(slot)
+            at = {"where": where, "turn": i, "slot": slot}
+            if who is None:
+                issues.append(Issue("Nobody is on this side of the field", **at))
+                continue
+            if action.kind == "move":
+                issues += self._move(who, action, at)
+            if action.kind == "switch":
+                issues += self._switch(board, action, claimed, at)
+            elif action.mega:
+                issues += self._mega(board, who, at)
+        return issues
+
+    def _move(self, who: MemberRef, action: Action, at: dict) -> list[Issue]:
+        issues: list[Issue] = []
+        known = getattr(self.mine.get(who.box_entry_id), "moves", None)
+        if known is not None and action.move not in [m for m in known if m]:
+            issues.append(Issue(f"{self.name(who)} doesn't know {action.move}", **at))
+        return issues + self.opponent(action.foe, **at)
+
+    def _switch(self, board: Board, action: Action, claimed: list[MemberRef], at: dict) -> list[Issue]:
+        issues: list[Issue] = []
+        if not any(_same(b, action.switch_to) for b in board.bench):
+            issues.append(Issue(f"Can't switch to {self.name(action.switch_to) if action.switch_to else '?'}: not in the back", **at))
+        elif any(_same(c, action.switch_to) for c in claimed):
+            issues.append(Issue(f"{self.name(action.switch_to)} is already coming in on the other side", **at))
+        else:
+            claimed.append(action.switch_to)
+        if action.mega:
+            issues.append(Issue("Mega Evolution needs an attack, not a switch", **at))
+        return issues
+
+    def _mega(self, board: Board, who: MemberRef, at: dict) -> list[Issue]:
+        if board.mega_by is not None and board.mega_by != who.box_entry_id:
+            return [Issue("Only one Mega Evolution per battle", **at)]
+        if board.mega_by == who.box_entry_id:
+            return [Issue(f"{self.name(who)} has already Mega Evolved", **at)]
+        if not self.can_mega(who.box_entry_id):
+            return [Issue(f"{self.name(who)} can't Mega Evolve (no Mega Stone)", **at)]
+        return []
 
 
 def _with_turns(sc: Scenario, where: Where, turns: Sequence[Turn]) -> Scenario:

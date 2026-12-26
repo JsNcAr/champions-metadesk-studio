@@ -14,7 +14,7 @@ from typing import Any
 
 from ....domain.calc_state import MoveResult, PokemonState
 from ....services.calc_engine import engine_field, run_side
-from .flow import Action, Board, Scenario, Where, board_at, foes_at
+from .flow import Action, Board, OppRef, Scenario, Where, board_at, foes_at
 from .grid import calc_key, remember
 from ....domain.plans import Plan
 
@@ -78,11 +78,11 @@ def action_hits(plan: Plan, sc: Scenario, mine: dict[str, PokemonState], catalog
     lines: list[Where] = [None, *range(len(sc.branches))]
     for where in lines:
         for i, turn in enumerate(sc.turns_of(where)):
-            board = None
-            for slot, action in enumerate(turn.actions):
-                if action.kind != "move" or not action.move or action.target not in ("foe", "foes"):
-                    continue
-                board = board or board_at(plan, sc, i, where, can_mega=allowed)
+            attacks = [(slot, action) for slot, action in enumerate(turn.actions) if _attacks(action)]
+            if not attacks:
+                continue
+            board = board_at(plan, sc, i, where, can_mega=allowed)
+            for slot, action in attacks:
                 who = board.slot(slot)
                 state = mine.get(who.box_entry_id) if who is not None else None
                 if state is None:
@@ -90,26 +90,39 @@ def action_hits(plan: Plan, sc: Scenario, mine: dict[str, PokemonState], catalog
                 attacker = form_for(state, mega_now=_mega_now(board, who.box_entry_id, action, allowed(who.box_entry_id)), catalogs=catalogs)
                 if action.move not in attacker.moves:
                     continue
-                index = attacker.moves.index(action.move)
-                if action.target == "foe":
-                    targets = [action.foe] if action.foe is not None else []
-                else:
-                    targets = list(foes_at(sc, i, where))
-                targets = [t for t in targets if 0 <= t.index < len(plan.opponent)]
-                single = action.target == "foe" or len(targets) == 1
-                hits: list[Hit] = []
-                for foe in targets:
-                    defender = plan.opponent[foe.index].pokemon
-                    key = calc_key(attacker, defender, plan.field, f"flow:{action.move}:{single}")
-                    result = cache.get(key) if cache is not None else None
-                    if result is None:
-                        result = _one(attacker, index, defender, single=single, plan=plan, catalogs=catalogs)
-                        remember(cache, key, _NO_RESULT if result is None else result)
-                    if isinstance(result, MoveResult) and result.ok:
-                        hits.append(Hit(foe.index, result))
+                hits = _attack_hits(plan, attacker, action, _targets(plan, sc, where, i, action), catalogs, cache)
                 if hits:
-                    out[(where, i, slot)] = tuple(hits)
+                    out[(where, i, slot)] = hits
     return out
+
+
+def _attacks(action: Action) -> bool:
+    return action.kind == "move" and bool(action.move) and action.target in ("foe", "foes")
+
+
+def _targets(plan: Plan, sc: Scenario, where: Where, i: int, action: Action) -> list[OppRef]:
+    """The foes this attack is aimed at, among those the plan still has."""
+    if action.target == "foe":
+        aimed = [action.foe] if action.foe is not None else []
+    else:
+        aimed = list(foes_at(sc, i, where))
+    return [t for t in aimed if 0 <= t.index < len(plan.opponent)]
+
+
+def _attack_hits(plan: Plan, attacker: PokemonState, action: Action, targets: list[OppRef], catalogs: Any, cache: dict | None) -> tuple[Hit, ...]:
+    index = attacker.moves.index(action.move)
+    single = action.target == "foe" or len(targets) == 1
+    hits: list[Hit] = []
+    for foe in targets:
+        defender = plan.opponent[foe.index].pokemon
+        key = calc_key(attacker, defender, plan.field, f"flow:{action.move}:{single}")
+        result = cache.get(key) if cache is not None else None
+        if result is None:
+            result = _one(attacker, index, defender, single=single, plan=plan, catalogs=catalogs)
+            remember(cache, key, _NO_RESULT if result is None else result)
+        if isinstance(result, MoveResult) and result.ok:
+            hits.append(Hit(foe.index, result))
+    return tuple(hits)
 
 
 def attacker_at(plan: Plan, sc: Scenario, key: HitKey, mine: dict[str, PokemonState], catalogs: Any) -> PokemonState | None:

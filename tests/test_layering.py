@@ -41,13 +41,10 @@ CROSS_VIEW: set[tuple[str, str]] = {
     ("ui.views.calc.view", "ui.views.team.dialogs.move_picker"),
     ("ui.views.meta.view", "ui.views.calc.rival_store"),
     ("ui.views.meta.view", "ui.views.settings.store"),
-    ("ui.views.plans.flow_calc", "ui.views.calc.store"),
-    ("ui.views.plans.grid", "ui.views.calc.store"),
     ("ui.views.plans.grid_view", "ui.views.calc.classes"),
     ("ui.views.plans.grid_view", "ui.views.calc.dialogs.team_matrix"),
     ("ui.views.plans.grid_view", "ui.views.calc.hit"),
     ("ui.views.plans.pins", "ui.views.calc.hit"),
-    ("ui.views.plans.pins", "ui.views.calc.store"),
     ("ui.views.plans.view", "ui.views.calc.rival_store"),
 }
 # The database migrations and the seed loader parse Showdown pastes.

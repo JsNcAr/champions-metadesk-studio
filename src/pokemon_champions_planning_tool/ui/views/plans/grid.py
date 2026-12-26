@@ -16,7 +16,7 @@ from dataclasses import asdict, replace
 from typing import Any
 
 from ....domain.calc_state import FieldState, MoveResult, PokemonState, TeamRating
-from ..calc.store import engine_field, matchup, run_side
+from ....services.calc_engine import engine_field, matchup, run_side
 
 Grid = dict[tuple[str, int], TeamRating]   # (your box entry id, their index) -> rating
 

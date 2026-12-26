@@ -17,7 +17,7 @@ from pokemon_champions_planning_tool.ui.preferences import Preferences  # noqa: 
 from pokemon_champions_planning_tool.ui.views.calc import CalcState, CalcStore, CalcView, PokemonState  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.benchmarks import benchmarks, ko_text, survive_text  # noqa: E402
 from pokemon_champions_planning_tool.domain.calc_state import FieldState, SideConditions  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.store import engine_field, run_side  # noqa: E402
+from pokemon_champions_planning_tool.services.calc_engine import engine_field, run_side  # noqa: E402
 
 
 class _Base(unittest.TestCase):

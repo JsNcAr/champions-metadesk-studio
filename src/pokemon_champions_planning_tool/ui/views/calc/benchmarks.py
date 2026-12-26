@@ -17,7 +17,7 @@ from ....domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, champion
 from ....services.damage_calc_service import build_calc_move, calculate
 from ...catalogs import Catalogs
 from ....domain.calc_state import SPREAD_TARGETS, CalcState, PokemonState
-from .store import engine_field, engine_pokemon, run_side
+from ....services.calc_engine import engine_field, engine_pokemon, run_side
 
 # Moves that do not read the usual attacking or defending stat.
 _ATTACKS_WITH = {"Body Press": "defense"}

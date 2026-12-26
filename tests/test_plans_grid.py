@@ -13,7 +13,7 @@ from test_ui_calc import catalogs  # noqa: E402
 
 from pokemon_champions_planning_tool.ui.views.calc import CalcRequest, CalcStore  # noqa: E402
 from pokemon_champions_planning_tool.domain.calc_state import FieldState, PokemonState, SideConditions  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.store import matchup  # noqa: E402
+from pokemon_champions_planning_tool.services.calc_engine import matchup  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans import grid as grid_mod  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.plans.grid import compute_grid, with_ko_text  # noqa: E402
 

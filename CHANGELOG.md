@@ -20,7 +20,8 @@ for the headings and style.
 
 ### Performance
 
-- **Tournament sets are ready about twice as fast** on a large tournament database.
+- **Tournament sets are ready about twice as fast** on a large tournament database, and are now
+  worked out during the sync instead of when you first open a slot or the calculator.
 
 ## [0.8.0] - 2026-12-25
 

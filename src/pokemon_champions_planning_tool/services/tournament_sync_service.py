@@ -57,6 +57,7 @@ from ..infrastructure.providers import (
     VRPasteResult,
 )
 from .showdown_service import parse_showdown_text
+from .tournament_service import TournamentService
 from ..infrastructure.providers.victory_road_provider import OFFICIAL_EVENT_SLUGS
 
 log = logging.getLogger(__name__)
@@ -842,8 +843,25 @@ def _sync_tournaments_locked(
         "victory_road": res_official,
         "status": status,
     }
+    _warm_preset_builds(session)
     _report(on_progress, "done", summarize_sync_result(result), teams=res_limitless["added"] + res_official["added"])
     return result
+
+
+def _warm_preset_builds(session: Session) -> None:
+    """Compute the tournament sets if a sync (or a migration) dropped them.
+
+    It takes seconds on a large database: better here, on the sync's worker, than when
+    a team slot or the calculator first asks.
+    """
+    try:
+        repo = TournamentRepository(session)
+        preferred = repo.get_state("pref_battle_format") or "doubles"
+        for battle_format in dict.fromkeys((preferred, "doubles")):    # the Teams view reads doubles
+            if repo.get_cached_preset_builds(battle_format) is None:
+                TournamentService(session).common_builds_by_species(battle_format=battle_format)
+    except Exception as exc:  # noqa: BLE001 - the sets are computed on demand otherwise
+        log.warning("Could not prepare the tournament sets: %s", exc, exc_info=exc)
 
 
 def summarize_sync_result(result: dict) -> str:
@@ -923,6 +941,7 @@ def sync_tournaments_once_per_process(
         _STARTUP_SYNC_DONE = True
     with get_session() as session:
         if not startup_sync_due(session, min_interval_hours):
+            _warm_preset_builds(session)
             return _skipped_result("recent")
         return sync_tournaments(session, **kwargs)
 

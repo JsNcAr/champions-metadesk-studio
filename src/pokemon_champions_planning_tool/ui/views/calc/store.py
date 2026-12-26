@@ -9,6 +9,7 @@ is computed on demand and notified as ``("sweep",)``.
 from __future__ import annotations
 
 import json
+import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import AbstractContextManager
@@ -277,6 +278,10 @@ class CalcStore:
         self._sweep_key: str | None = None
         self._preset_moves: dict[str, list[str]] | None = None
         self._preset_builds: dict[str, TournamentBuild] | None = None
+        # Computed once, on a worker or the UI loop, and only published complete. The
+        # version notices an invalidate_presets() that lands while one is being computed.
+        self._preset_lock = threading.Lock()
+        self._preset_version = 0
         self._cache: OrderedDict[str, CalcResults] = OrderedDict()
         self._listeners: list[Listener] = []
         self.loaded = False
@@ -615,17 +620,26 @@ class CalcStore:
             return []
 
     def preset_builds(self) -> dict[str, TournamentBuild]:
-        """Top build (nature, item, ability, top-4 roster moves) per species from tournament data."""
-        if self._preset_builds is None:
-            self._preset_builds = {}
+        """Top build (nature, item, ability, top-4 roster moves) per species from tournament data.
+
+        Slow the first time: a call made while another is computing waits for it."""
+        builds = self._preset_builds
+        if builds is not None:
+            return builds
+        with self._preset_lock:
+            if self._preset_builds is not None:
+                return self._preset_builds
+            version, builds = self._preset_version, {}
             if self._sf is not None:
                 try:
                     with self._sf() as s:
                         pref = TournamentRepository(s).get_state("pref_battle_format") or "doubles"
-                        self._preset_builds = TournamentService(s).common_builds_by_species(top_moves=4, battle_format=pref)
+                        builds = TournamentService(s).common_builds_by_species(top_moves=4, battle_format=pref)
                 except Exception:  # noqa: BLE001 - presets are a convenience
-                    self._preset_builds = {}
-        return self._preset_builds
+                    builds = {}
+            if version == self._preset_version:
+                self._preset_builds = builds
+            return builds
 
     @property
     def presets_ready(self) -> bool:
@@ -637,16 +651,20 @@ class CalcStore:
         builds = self.preset_builds()
         if builds:
             return {cid: list(b.moves) for cid, b in builds.items()}
-        if self._preset_moves is None:
-            self._preset_moves = {}
-            if self._sf is not None:
-                try:
-                    with self._sf() as s:
-                        pref = TournamentRepository(s).get_state("pref_battle_format") or "doubles"
-                        self._preset_moves = TournamentService(s).common_moves_by_species(top=4, battle_format=pref)
-                except Exception:  # noqa: BLE001 - presets are a convenience
-                    self._preset_moves = {}
-        return self._preset_moves
+        moves = self._preset_moves
+        if moves is not None:
+            return moves
+        version, moves = self._preset_version, {}
+        if self._sf is not None:
+            try:
+                with self._sf() as s:
+                    pref = TournamentRepository(s).get_state("pref_battle_format") or "doubles"
+                    moves = TournamentService(s).common_moves_by_species(top=4, battle_format=pref)
+            except Exception:  # noqa: BLE001 - presets are a convenience
+                moves = {}
+        if version == self._preset_version:
+            self._preset_moves = moves
+        return moves
 
     def latest_regulation(self) -> str:
         if self._sf is not None:
@@ -707,6 +725,7 @@ class CalcStore:
 
     def invalidate_presets(self) -> None:
         """Clear cached tournament builds and moves so they reload on next lookup."""
+        self._preset_version += 1
         self._preset_builds = None
         self._preset_moves = None
         self.invalidate_usage_cache()

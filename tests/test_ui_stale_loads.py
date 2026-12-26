@@ -1,6 +1,7 @@
 """Results that arrive late: a slower, older load must never replace a newer one."""
 
 import contextlib
+import threading
 import unittest
 from dataclasses import replace
 from unittest import mock
@@ -10,6 +11,7 @@ from test_ui_meta import _TempDb, _seed
 from pokemon_champions_planning_tool.services.tournament_service import TournamentService
 from pokemon_champions_planning_tool.ui.catalogs import Catalogs
 from pokemon_champions_planning_tool.ui.context import AppContext
+from pokemon_champions_planning_tool.ui.views.calc.store import CalcStore
 from pokemon_champions_planning_tool.ui.views.meta import MetaStore, MetaView
 
 
@@ -151,3 +153,51 @@ class TestTopTeamsStaleLoads(unittest.TestCase):
         self.assertIs(self.store.top_teams(catalogs=self.ctx.catalogs), first)
         change()
         self.assertIsNot(self.store.top_teams(catalogs=self.ctx.catalogs), first)
+
+
+class TestCalcPresetsStillBeingComputed(unittest.TestCase):
+    def setUp(self):
+        self.db = _TempDb()
+        _seed(self.db)
+        self.store = CalcStore(Catalogs.load(self.db.session), session_factory=self.db.session)
+        self.started, self.release = threading.Event(), threading.Event()
+        self.calls = 0
+
+        def slow(_service, **_kwargs):
+            self.calls += 1
+            self.started.set()
+            self.release.wait(5)
+            return {"incineroar": "build"}
+
+        patcher = mock.patch.object(TournamentService, "common_builds_by_species", slow)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(self.db.close)
+
+    def _start(self):
+        results = []
+        thread = threading.Thread(target=lambda: results.append(self.store.preset_builds()))
+        thread.start()
+        return thread, results
+
+    def test_presets_are_not_ready_until_they_are_complete(self):
+        first, _ = self._start()
+        self.assertTrue(self.started.wait(5))
+        self.assertFalse(self.store.presets_ready)
+        second, results = self._start()
+        second.join(0.2)
+        self.assertTrue(second.is_alive(), "it waits instead of getting an empty answer")
+        self.release.set()
+        first.join(5)
+        second.join(5)
+        self.assertEqual(results, [{"incineroar": "build"}])
+        self.assertEqual(self.calls, 1)
+        self.assertTrue(self.store.presets_ready)
+
+    def test_presets_invalidated_while_being_computed_are_not_kept(self):
+        thread, _ = self._start()
+        self.assertTrue(self.started.wait(5))
+        self.store.invalidate_presets()
+        self.release.set()
+        thread.join(5)
+        self.assertFalse(self.store.presets_ready)

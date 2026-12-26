@@ -15,6 +15,8 @@ for the headings and style.
 - **Meta could show results for the wrong filters.** Changing a filter while the list was still
   loading could leave the old teams on screen as if they matched.
 - **Top teams ignored a filter changed while it was loading.** It now recalculates.
+- **Calc opponents could load without their tournament set** if picked while the sets were still
+  being calculated.
 
 ## [0.8.0] - 2026-12-25
 

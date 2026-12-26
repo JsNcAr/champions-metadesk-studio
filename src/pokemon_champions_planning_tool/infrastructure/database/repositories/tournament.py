@@ -981,7 +981,7 @@ class TournamentRepository:
                 )
                 showdown_text = team_dict.get("showdown_text", "")
                 try:
-                    from pokemon_champions_planning_tool.services.showdown_service import (
+                    from pokemon_champions_planning_tool.domain.showdown import (
                         parse_showdown_text,
                     )
                     parsed_slots = list(parse_showdown_text(showdown_text).slots)

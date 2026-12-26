@@ -47,11 +47,7 @@ CROSS_VIEW: set[tuple[str, str]] = {
     ("ui.views.plans.pins", "ui.views.calc.hit"),
     ("ui.views.plans.view", "ui.views.calc.rival_store"),
 }
-# The database migrations and the seed loader parse Showdown pastes.
-INNER_LAYERS: set[tuple[str, str]] = {
-    ("infrastructure.database.database", "services.showdown_service"),
-    ("infrastructure.database.repositories.tournament", "services.showdown_service"),
-}
+INNER_LAYERS: set[tuple[str, str]] = set()
 UI_REPOSITORIES: set[str] = {
     "ui.catalogs",
     "ui.regulations",

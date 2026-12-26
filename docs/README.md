@@ -12,6 +12,7 @@ This folder contains the architecture, requirements, data model, and planning do
 - [Data Model](data-model.md) outlines the core entities.
 - [Integration Notes](integrations.md) covers PokéAPI, SQLite, and export concerns.
 - [Testing Strategy](testing-strategy.md) describes the validation approach.
+- [Code Health](code-health.md) is the analysis of complexity, state handling and performance, with a rework backlog.
 - [Packaging and Building Executables](building.md) covers the `flet build` release path and the older `flet pack` and Docker routes.
 - [Releasing](releasing.md) is the step-by-step for publishing a version and writing its release notes.
 - [Design references](design/README.md) credits the external design the Calc view's layout drew on.

@@ -56,15 +56,11 @@ def run_side(attacker: PokemonState, defender: PokemonState, field: Field, catal
         return ()
     a = a_engine if a_engine is not None else engine_pokemon(attacker, a_species)
     d = d_engine if d_engine is not None else engine_pokemon(defender, d_species)
-    if (a.ability == "Flash Fire" or (not a.ability and a.abilities and a.abilities[0] == "Flash Fire")) and a.ability_on and not field.attacker_side.is_fire_boost:
-        field = replace(field, attacker_side=replace(field.attacker_side, is_fire_boost=True))
-    out: list[MoveResult] = []
-    moves_iter = prebuilt_moves if prebuilt_moves is not None else [
-        (build_calc_move(name, catalogs, attacker_ability=a.ability or (a.abilities[0] if a.abilities else None), is_crit=bool(attacker.crit[index])) if name else None, name)
-        for index, name in enumerate(attacker.moves)
-    ]
+    field = _with_flash_fire(a, field)
+    moves = prebuilt_moves if prebuilt_moves is not None else _calc_moves(attacker, a, catalogs)
     spread = field.game_type == "Doubles"
-    for index, (move, name) in enumerate(moves_iter):
+    out: list[MoveResult] = []
+    for index, (move, name) in enumerate(moves):
         if not name:
             continue
         targets = None
@@ -74,44 +70,59 @@ def run_side(attacker: PokemonState, defender: PokemonState, field: Field, catal
             targets = 1 if single else 2
             if single:
                 move = replace(move, target="normal")
-        if move is None:
-            out.append(MoveResult(index, name, None, None, 0, 0, 0.0, 0.0, (), "", "", error="Not in the move catalogue"))
-            continue
-        if move.category == "Status":
-            out.append(MoveResult(index, name, move.type, move.category, 0, 0, 0.0, 0.0, (), "", "", error="Status move"))
-            continue
-        try:
-            result = calc(a, d, move, field)
-            eff = defensive_multiplier(result.move.type.lower(), [t.lower() for t in result.defender.types]) if result.move.type != "???" else 1.0
-            lo, hi = result.range()
-            if hi == 0:
-                out.append(MoveResult(index, name, result.move.type, move.category, 0, 0, 0.0, 0.0, (), "", "", error="No effect", bp=result.move_bp, effectiveness=eff, targets=targets))
-                continue
-            if fast:
-                # The sweep shows a percentage range and a threat class, nothing else.
-                # ``desc()`` computes the KO chance internally, so building it here undid
-                # the saving of skipping ``ko_chance()`` below — it was about half the sweep.
-                description = ""
-                ko_text = ""
-                recoil = None
-                recovery = None
-            else:
-                try:
-                    description = result.desc()
-                except DescError:
-                    description = ""
-                try:
-                    ko_text = result.ko_chance().text
-                except DescError:
-                    ko_text = ""
-                recoil = result.recoil()[1] or None
-                recovery = result.recovery()[1] or None
-            mr = MoveResult(index, name, result.move.type, move.category, lo, hi, result.min_pct, result.max_pct, tuple(result.rolls), description, ko_text,
-                            recoil, recovery, bp=result.move_bp, effectiveness=eff, targets=targets)
-            out.append(replace(mr, ko_hits=hits_to_ko(mr)))
-        except Exception as exc:  # noqa: BLE001 - one bad move must not hide the others
-            out.append(MoveResult(index, name, move.type, move.category, 0, 0, 0.0, 0.0, (), "", "", error=f"{type(exc).__name__}: {exc}"))
+        out.append(_move_result(index, name, move, a, d, field, calc, fast=fast, targets=targets))
     return tuple(out)
+
+
+def _with_flash_fire(a: CalcPokemon, field: Field) -> Field:
+    """An activated Flash Fire is a condition of the attacker's side to the engine."""
+    ability = a.ability or (a.abilities[0] if a.abilities else None)
+    if ability == "Flash Fire" and a.ability_on and not field.attacker_side.is_fire_boost:
+        return replace(field, attacker_side=replace(field.attacker_side, is_fire_boost=True))
+    return field
+
+
+def _calc_moves(attacker: PokemonState, a: CalcPokemon, catalogs: DamageCatalogs) -> list[tuple[Any, str]]:
+    """(engine move, name) per slot; the move is None for an empty slot or an unknown name."""
+    ability = a.ability or (a.abilities[0] if a.abilities else None)
+    return [(build_calc_move(name, catalogs, attacker_ability=ability, is_crit=bool(attacker.crit[index])) if name else None, name)
+            for index, name in enumerate(attacker.moves)]
+
+
+def _move_result(index: int, name: str, move: Any, a: CalcPokemon, d: CalcPokemon, field: Field, calc: Callable,
+                 *, fast: bool, targets: int | None) -> MoveResult:
+    """One move against the defender; what stops it becomes the result's ``error``."""
+    if move is None:
+        return MoveResult(index, name, None, None, 0, 0, 0.0, 0.0, (), "", "", error="Not in the move catalogue")
+    if move.category == "Status":
+        return MoveResult(index, name, move.type, move.category, 0, 0, 0.0, 0.0, (), "", "", error="Status move")
+    try:
+        result = calc(a, d, move, field)
+        eff = defensive_multiplier(result.move.type.lower(), [t.lower() for t in result.defender.types]) if result.move.type != "???" else 1.0
+        lo, hi = result.range()
+        if hi == 0:
+            return MoveResult(index, name, result.move.type, move.category, 0, 0, 0.0, 0.0, (), "", "", error="No effect", bp=result.move_bp, effectiveness=eff, targets=targets)
+        description, ko_text, recoil, recovery = ("", "", None, None) if fast else _in_words(result)
+        mr = MoveResult(index, name, result.move.type, move.category, lo, hi, result.min_pct, result.max_pct, tuple(result.rolls), description, ko_text,
+                        recoil, recovery, bp=result.move_bp, effectiveness=eff, targets=targets)
+        return replace(mr, ko_hits=hits_to_ko(mr))
+    except Exception as exc:  # noqa: BLE001 - one bad move must not hide the others
+        return MoveResult(index, name, move.type, move.category, 0, 0, 0.0, 0.0, (), "", "", error=f"{type(exc).__name__}: {exc}")
+
+
+def _in_words(result: Any) -> tuple[str, str, Any, Any]:
+    """Description, KO chance, recoil and recovery. Skipped by the sweep, which shows only a
+    percentage range and a threat class: ``desc()`` computes the KO chance internally, and
+    building these was about half the sweep's time."""
+    try:
+        description = result.desc()
+    except DescError:
+        description = ""
+    try:
+        ko_text = result.ko_chance().text
+    except DescError:
+        ko_text = ""
+    return description, ko_text, result.recoil()[1] or None, result.recovery()[1] or None
 
 
 def run(state: CalcState, catalogs: DamageCatalogs, calc: Callable = calculate) -> CalcResults:

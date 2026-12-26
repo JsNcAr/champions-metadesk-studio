@@ -696,9 +696,6 @@ class BoxView(ft.Row):
             dialog.open = True
             page.update()
 
-    def _open_import(self, initial_text: str = "") -> None:
-        self._open_import_dialog(initial_text=initial_text)
-
     def _export(self) -> None:
         """Export the selection if there is one, otherwise the visible (filtered) entries."""
         visible = self.store.visible()

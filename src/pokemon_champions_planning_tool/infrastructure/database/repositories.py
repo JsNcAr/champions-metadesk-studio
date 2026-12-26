@@ -171,18 +171,6 @@ class BoxRepository:
         self.session.refresh(record)
         return record
 
-    def promote_planned_entry(self, box_entry_id: UUID) -> BoxEntryRecord | None:
-        """Promote a ghost entry to a real box entry (is_planned -> False)."""
-        record = self.session.get(BoxEntryRecord, box_entry_id)
-        if record is None or not record.is_planned:
-            return None
-        record.is_planned = False
-        record.updated_at = _utc_now()
-        self.session.add(record)
-        self.session.commit()
-        self.session.refresh(record)
-        return record
-
     def get_by_canonical_id(self, canonical_id: str) -> BoxEntryRecord | None:
         """Returns the real (non-planned) entry for a canonical ID, if any."""
         return self.session.exec(
@@ -1083,9 +1071,6 @@ class MoveRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def count_moves(self) -> int:
-        return int(self.session.exec(select(func.count()).select_from(MoveRecord)).one() or 0)
-
     def count_learnsets(self) -> int:
         return int(self.session.exec(select(func.count()).select_from(LearnsetRecord)).one() or 0)
 
@@ -1109,12 +1094,6 @@ class MoveRepository:
                 f"SELECT {', '.join(self.MOVE_COLUMNS)} FROM moves"
             )
         )
-
-    def list_moves(self) -> list[MoveRecord]:
-        records = list(self.session.exec(select(MoveRecord)).all())
-        for r in records:
-            self.session.expunge(r)
-        return records
 
     def list_learnsets(self) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
@@ -1454,14 +1433,6 @@ class TournamentRepository:
             select(TournamentTeamMemberRecord)
             .where(TournamentTeamMemberRecord.tournament_team_id == tournament_team_id)
             .order_by(TournamentTeamMemberRecord.slot_position)
-        )
-        return list(self.session.exec(stmt).all())
-
-    def list_teams_by_tournament(self, tournament_id: str) -> list[TournamentTeamRecord]:
-        stmt = (
-            select(TournamentTeamRecord)
-            .where(TournamentTeamRecord.tournament_id == tournament_id)
-            .order_by(TournamentTeamRecord.placement)
         )
         return list(self.session.exec(stmt).all())
 

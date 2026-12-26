@@ -300,9 +300,6 @@ class BoxStore:
             self.multi = set()
             self._notify(("multi",))
 
-    def multi_entries(self) -> list[BoxEntry]:
-        return [e for e in self.entries if e.box_entry_id in self.multi]
-
     def teams_for(self, ids: list[UUID]) -> dict[UUID, list[tuple[str, int]]]:
         """Teams holding each of the given entries (for a bulk-delete confirmation)."""
         with self._sf() as s:

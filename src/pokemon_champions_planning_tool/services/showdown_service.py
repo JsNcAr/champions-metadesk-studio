@@ -314,20 +314,12 @@ def parse_showdown_text(paste_text: str) -> ParsedTeamResult:
     _ivs: dict[str, int] = {}
     _moves: list[str] = []
 
-    _PROPERTY_PREFIXES = (
-        "ability:", "level:", "evs:", "stat points:", "sp:", "ivs:", "tera type:", "shiny:",
-        "nature:",  # sometimes written as explicit "nature: jolly"
-    )
     _NATURE_NAMES = {
         "hardy", "lonely", "brave", "adamant", "naughty", "bold", "docile",
         "relaxed", "impish", "lax", "timid", "hasty", "serious", "jolly",
         "naive", "modest", "mild", "quiet", "bashful", "rash", "calm",
         "gentle", "sassy", "careful", "quirky",
     }
-
-    def _is_property_line(line: str) -> bool:
-        l = line.lower()
-        return any(l.startswith(p) for p in _PROPERTY_PREFIXES)
 
     def _is_nature_line(line: str) -> bool:
         parts = line.strip().lower().split()

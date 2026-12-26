@@ -172,13 +172,6 @@ class PlanEditor(ft.Column):
         for i, text in notes.items():
             self._save_note(i, text)
 
-    def set_mine(self, mine: Sequence[tuple[str, PokemonState]]) -> None:
-        """The team changed: redraw the picks (names, and any that left the team)."""
-        self._mine = list(mine)
-        if self.plan is not None:
-            self._render_picks()
-            self._refresh()
-
     def _render_picks(self) -> None:
         plan = self.plan
         assert plan is not None

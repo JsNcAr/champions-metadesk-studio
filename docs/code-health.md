@@ -256,6 +256,9 @@ splitting the Calc views further.
 
 ## Progress (2026-12-26)
 
+- **Items 7-8 done.** Ten unused functions and the helpers only they used are gone
+  (`reset_startup_sync_guard` stays: a test uses it now). `close()` turned out to have four
+  copies; all five duplicates have one home.
 - **Items 1-3 done** (`1fd2a33`, `76e6f7a`, `b266921`).
 - **Item 4 done differently** (`0f8275e`). `ANALYZE` halved the build time but slowed some Meta
   filters (1st place only: 9 → 39 ms), so the three slow queries now state their join order.

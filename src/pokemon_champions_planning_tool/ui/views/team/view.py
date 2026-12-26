@@ -16,6 +16,7 @@ from ...components import PageHeader, Sprite, SplitPane
 from ...components.menu_button import menu_button
 from ...context import AppContext
 from ...format import shortcut
+from ...loading import SingleLoad
 from ...tasks import Debouncer, is_mounted
 from ...theme import Accent, Layout, Palette, Radius, Space
 from .compact_card import CompactCallbacks, CompactSlot
@@ -158,7 +159,7 @@ class TeamView(ft.Column):
         self._narrow = False
         # The library of every team; with no teams it is the view's empty state.
         self.mode = "editor"
-        self._library_loading = False
+        self._library_load = SingleLoad()
         self._library_auto = False
         self.library = TeamLibrary(LibraryCallbacks(
             on_open=self._open_team, on_new=lambda: self.ctx.page.run_task(self._new_team), on_import=self._import,
@@ -467,19 +468,20 @@ class TeamView(ft.Column):
         self._update_self()
 
     def _refresh_library(self) -> None:
-        """Read the library rows off the UI loop; a second request while one runs is dropped
-        (the running one reads the latest data when it starts)."""
-        if self._library_loading:
+        """Read the library rows off the UI loop. A request made while they are being read
+        reads them again: the running query may have missed the change behind it."""
+        if not self._library_load.start(again=self._refresh_library):
             return
-        self._library_loading = True
         self.library.set_loading(True)
 
         def done(rows) -> None:
-            self._library_loading = False
+            if self._library_load.finish():
+                return
             self.library.set_rows(rows, self.store.active_team_id)
 
         def failed(exc: BaseException) -> None:
-            self._library_loading = False
+            if self._library_load.finish():
+                return
             self.library.set_rows([], self.store.active_team_id)
             self.ctx.toast(f"Could not read the teams: {exc}", "error")
 

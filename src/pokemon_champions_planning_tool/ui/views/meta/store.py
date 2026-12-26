@@ -21,6 +21,7 @@ from ....domain.search import parse_search_query, remove_query_token
 from ....infrastructure.database.database import get_session
 from ....infrastructure.database.repositories import BoxRepository
 from ....services.tournament_service import MetaSummary, MetaTeamRow, TournamentService
+from ...loading import Latest
 from .top_teams import MIN_TEAMS_DEFAULT, TopTeam, TopTeamsResult, group_lineups, with_details
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
@@ -155,7 +156,7 @@ class MetaStore:
         self._stale: bool = True
         # Loads run on workers and can finish in any order. Only the newest first page is
         # applied; ``_data_version`` notices an invalidate() that lands while one runs.
-        self._generation = 0
+        self._requests = Latest()
         self._data_version = 0
         self._apply_lock = threading.Lock()
         # Base species ids of owned (not planned) box entries; every query carries them so
@@ -225,8 +226,7 @@ class MetaStore:
 
     def load_first_page(self) -> list[MetaTeamRow]:
         with self._apply_lock:
-            self._generation += 1
-            generation = self._generation
+            current = self._requests.start()
         filters, data_version = self.filters, self._data_version
         with self._sf() as s:
             svc = TournamentService(s)
@@ -234,7 +234,7 @@ class MetaStore:
             total = svc.count_teams(**kwargs)
             rows = svc.search_team_rows(**kwargs, limit=PAGE_SIZE, offset=0)
         with self._apply_lock:
-            if generation != self._generation:
+            if not current():
                 return self.rows            # a newer load owns the list
             self.total, self.rows = total, rows
             self.exhausted = len(rows) >= total
@@ -243,13 +243,13 @@ class MetaStore:
         return rows
 
     def load_more(self) -> list[MetaTeamRow]:
-        generation, filters, offset = self._generation, self._loaded_key, self.loaded
+        current, filters, offset = self._requests.watch(), self._loaded_key, self.loaded
         if self.exhausted or filters != self.filters:
             return []
         with self._sf() as s:
             batch = TournamentService(s).search_team_rows(**self._query_kwargs(filters), limit=PAGE_SIZE, offset=offset)
         with self._apply_lock:
-            if generation != self._generation or filters != self.filters:
+            if not current() or filters != self.filters:
                 return []                   # this page belongs to a list no longer shown
             self.rows.extend(batch)
             self.exhausted = not batch or len(self.rows) >= self.total

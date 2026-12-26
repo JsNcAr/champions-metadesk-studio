@@ -15,6 +15,7 @@ from ... import events
 from ...components import PageHeader
 from ...context import AppContext
 from ...format import shortcut
+from ...loading import SingleLoad
 from ...tasks import Debouncer, is_mounted, safe_update
 from ...theme import Accent, Layout, Palette, Space
 from ..team.dialogs.item_picker import ItemPickerDialog
@@ -53,7 +54,7 @@ class CalcView(ft.Column):
         self.rivals = rivals or RivalStore(self.store.session_factory)
         self._narrow = False
         self._width = 1440.0
-        self._presets_warming = False
+        self._presets_load = SingleLoad()
         self._strip_key: tuple | None = None
         self._write_later: Debouncer | None = None
         tabs = self._pref(PREF_TABS, {})
@@ -191,17 +192,16 @@ class CalcView(ft.Column):
         need them (picking an opponent, choosing a defender) run on the UI loop — so
         without this the first click after a sync froze the calculator.
         """
-        if self.store.presets_ready or self._presets_warming:
+        if self.store.presets_ready or not self._presets_load.start():
             return
-        self._presets_warming = True
 
         def finish(_result=None) -> None:
-            self._presets_warming = False
+            self._presets_load.finish()
 
         try:
             self.ctx.run_in_background(self.store.preset_builds, on_done=finish, on_error=finish)
         except Exception:  # noqa: BLE001 - no page loop (tests): leave it to the caller
-            self._presets_warming = False
+            self._presets_load.finish()
 
     def _on_store(self, event: tuple) -> None:
         if event[0] == "state":
@@ -612,16 +612,16 @@ class CalcView(ft.Column):
             self.sweep.set_busy(True)
 
             def done(_builds=None) -> None:
-                self._presets_warming = False
+                self._presets_load.finish()
                 self.sweep.set_busy(False)
                 self.store.load_species("right", entry.canonical_id, preset=True, source="Opponents")
 
-            self._presets_warming = True
+            self._presets_load.start()     # if warm-up is already running, this waits for it
             try:
                 self.ctx.run_in_background(self.store.preset_builds, on_done=done, on_error=lambda _e: done())
                 return
             except Exception:  # noqa: BLE001 - no page loop (tests): fall through
-                self._presets_warming = False
+                self._presets_load.finish()
                 self.sweep.set_busy(False)
         self.store.load_species("right", entry.canonical_id, preset=preset, source="Opponents")
 

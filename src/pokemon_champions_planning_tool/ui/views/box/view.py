@@ -17,6 +17,7 @@ from ...components import EmptyState, PageHeader, SplitPane, skeleton_rows
 from ...components.banner import InlineBanner
 from ...components.inputs import SEARCH_FIELD_STYLE
 from ...context import AppContext
+from ...loading import SingleLoad
 from ...tasks import grid_tile_aspect, is_mounted
 from ...theme import Accent, DEFAULT_WINDOW_WIDTH, Layout, Motion, OVERLAY_SHADOW, Palette, Radius, Space
 from .card import CARD_HEIGHT, CARD_HEIGHT_WITH_STATS, CARD_MAX_EXTENT, PokemonCard
@@ -103,7 +104,7 @@ class BoxView(ft.Row):
         # noticeable moment on a full box, and an empty panel reads as a hung window.
         self._loading = skeleton_rows(6)
         self.grid.visible = False
-        self._usage_loading = False
+        self._usage_load = SingleLoad()
         self._render_limit: int | None = _FIRST_CHUNK
         # -- bulk selection bar (floats over the content) -------------------------------------
         self._bulk_count = ft.Text("", theme_style=ft.TextThemeStyle.BODY_LARGE, color=Palette.ON_SURFACE)
@@ -249,7 +250,7 @@ class BoxView(ft.Row):
 
         Counting a regulation's tournament usage is a scan of every roster row, so the
         first "sort by usage" would freeze the grid mid-click. Instead the roster shows a
-        skeleton (see ``_usage_loading``) while a worker fetches it, and the render that
+        skeleton (see ``_usage_load``) while a worker fetches it, and the render that
         follows has the answer in hand.
         """
         if self.store.filters.sort != "usage":
@@ -265,17 +266,16 @@ class BoxView(ft.Row):
         return None
 
     def _load_usage_map(self, regulation: str) -> None:
-        if self._usage_loading:
+        if not self._usage_load.start():
             return
-        self._usage_loading = True
 
         def done(_umap) -> None:
-            self._usage_loading = False
+            self._usage_load.finish()
             self._render()
             self._update_self()
 
         def failed(_exc: BaseException) -> None:
-            self._usage_loading = False
+            self._usage_load.finish()
             self.ctx.toast("Couldn't read tournament usage; showing the roster unsorted", "warning")
             self._render()
             self._update_self()
@@ -283,7 +283,7 @@ class BoxView(ft.Row):
         try:
             self.ctx.run_in_background(lambda: self.store.get_usage_map(regulation), on_done=done, on_error=failed)
         except Exception:  # noqa: BLE001 - no page loop (tests): fetch inline
-            self._usage_loading = False
+            self._usage_load.finish()
             self.store.get_usage_map(regulation)
 
     def _entry_usage_text(self, entry: BoxEntry, usage_map: dict[str, int] | None) -> str | None:
@@ -299,7 +299,7 @@ class BoxView(ft.Row):
     def _render(self) -> None:
         self.store.catalogs = self.ctx.catalogs or self.store.catalogs
         usage_map = self._get_usage_map_if_needed()
-        if self._usage_loading:
+        if self._usage_load.running:
             # Sorting by usage without the counts would show the wrong order for a moment
             # and then reshuffle; the skeleton says "counting" instead.
             self._loading.visible = True

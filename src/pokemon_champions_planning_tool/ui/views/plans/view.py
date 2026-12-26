@@ -17,6 +17,7 @@ from ... import events
 
 from ...components import EmptyState, PageHeader
 from ...context import AppContext
+from ...loading import Latest
 from ...tasks import is_mounted
 from ...theme import DEFAULT_WINDOW_WIDTH, Accent, IconSize, Layout, Palette, Radius, Space
 from ..calc.state import CalcRequest, CalcState, FieldState, PokemonState, RivalTeam
@@ -89,12 +90,12 @@ class PlansView(ft.Column):
             flow=FlowActions(add=self._flow_add, save=self._flow_save, delete=self._flow_delete, move=self._flow_move,
                              pick_pair=self._pick_pair, open_hit=self._open_hit, pin_hit=self._pin_hit),
         ))
-        self._flow_version = 0
-        self._pins_version = 0
+        self._flow_requests = Latest()
+        self._pins_requests = Latest()
         self._grid_cache: dict = {}     # pairings by both sets and the field (grid.py)
         self._announcing = False        # emitting PLANS_CHANGED for a change already shown
         self._flow_edits: dict[str, int] = {}   # damage-changing saves per scenario, so an older result is dropped
-        self._grid_version = 0          # a newer request wins over a slower older one
+        self._grid_requests = Latest()
         self._editor_host = ft.Container(expand=True, content=self.editor, padding=ft.Padding.only(left=Space.LG))
         self._body = ft.Row(expand=True, spacing=0, vertical_alignment=ft.CrossAxisAlignment.STRETCH, controls=[self._list_panel, self._editor_host])
         self._empty = ft.Container(expand=True, visible=False)
@@ -246,15 +247,14 @@ class PlansView(ft.Column):
 
     def refresh_grid(self, plan: Plan) -> None:
         """Fast pass first (classes, damage ranges, speed), then the KO text, both on a worker."""
-        self._grid_version += 1
-        version = self._grid_version
+        latest = self._grid_requests.start()
         mine = self.store.my_members(plan.team_id)
         opponent = [m.pokemon for m in plan.opponent]
         field, catalogs, grid = plan.field, self.store.catalogs, self.editor.grid
         grid.set_loading(True)
 
         def current() -> bool:
-            return version == self._grid_version and self.plan_id == plan.plan_id
+            return latest() and self.plan_id == plan.plan_id
 
         def fast_done(fast) -> None:
             if not current():
@@ -300,13 +300,12 @@ class PlansView(ft.Column):
 
     def refresh_flow(self, plan: Plan) -> None:
         """Show the plan's scenarios now; their damage follows from a worker."""
-        self._flow_version += 1
-        version, edits = self._flow_version, dict(self._flow_edits)
+        latest, edits = self._flow_requests.start(), dict(self._flow_edits)
         scenarios = self.store.scenarios(plan.plan_id)
         self.editor.flow.show(self._flow_context(plan), scenarios)
 
         def current() -> bool:
-            return version == self._flow_version and self.plan_id == plan.plan_id
+            return latest() and self.plan_id == plan.plan_id
 
         def done(hits: dict) -> None:
             if current():
@@ -328,10 +327,10 @@ class PlansView(ft.Column):
             return
         sid = saved.scenario_id
         self._flow_edits[sid] = edit = self._flow_edits.get(sid, 0) + 1
-        version = self._flow_version
+        latest = self._flow_requests.watch()
 
         def done(hits: dict) -> None:
-            if version == self._flow_version and self.plan_id == plan.plan_id and self._flow_edits.get(sid) == edit:
+            if latest() and self.plan_id == plan.plan_id and self._flow_edits.get(sid) == edit:
                 self.editor.flow.set_hits(sid, hits)
 
         self.ctx.run_in_background(lambda: self.store.flow_hits(plan, saved), on_done=done, on_error=lambda _exc: None)
@@ -436,17 +435,16 @@ class PlansView(ft.Column):
 
     def refresh_pins(self, plan: Plan) -> None:
         """Recompute the plan's pins on a worker (full calcs, with linked sets refreshed)."""
-        self._pins_version += 1
-        version = self._pins_version
+        latest = self._pins_requests.start()
         self.editor.set_pins(None)
 
         def done(views: list[PinView]) -> None:
-            if version == self._pins_version and self.plan_id == plan.plan_id:
+            if latest() and self.plan_id == plan.plan_id:
                 self.editor.set_pins(views)
 
         self.ctx.run_in_background(lambda: self.store.pin_views(plan), on_done=done,
                                    on_error=lambda exc: self.ctx.toast(f"Couldn't recalculate the pinned calcs: {exc}", "error")
-                                   if version == self._pins_version else None)
+                                   if latest() else None)
 
     def _pin_pair(self, box_id: str, index: int) -> None:
         plan = self._current()

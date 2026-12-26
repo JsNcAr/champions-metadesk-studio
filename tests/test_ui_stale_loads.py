@@ -137,7 +137,7 @@ class TestTopTeamsStaleLoads(unittest.TestCase):
         self.assertEqual(len(self.jobs.jobs), 2)
         self.jobs.start(1)()
         self.assertTrue(self.panel.has_result)
-        self.assertFalse(self.panel._loading)
+        self.assertFalse(self.panel._load.running)
 
     def test_a_result_overtaken_by_new_data_is_not_cached(self):
         with _during("lineup_rows_for_filters", self.store.invalidate):

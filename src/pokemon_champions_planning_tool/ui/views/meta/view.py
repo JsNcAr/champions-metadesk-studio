@@ -14,6 +14,7 @@ from ...components.banner import InlineBanner
 from ...components.inputs import SEARCH_FIELD_STYLE
 from ...context import AppContext
 from ...format import plural, relative_time
+from ...loading import Latest
 from ...tasks import Debouncer, grid_tile_aspect, is_mounted, page_alive
 from ...theme import Accent, DEFAULT_WINDOW_WIDTH, IconSize, Layout, Palette, Space
 from ..settings.store import SettingsStore
@@ -36,7 +37,7 @@ class MetaView(ft.Column):
         self.store = store or MetaStore()
         self._sync_store = SettingsStore()
         self._loading = False
-        self._load_token = 0          # the newest reload; callbacks of older ones do nothing
+        self._requests = Latest()     # callbacks of an overtaken reload do nothing
         self._header_loaded = False   # regulation options + the header count/caption: shared by both tabs
         self._groups: dict[str, EventGroup] = {}
         self._cards: dict[str, EventCard] = {}
@@ -311,8 +312,7 @@ class MetaView(ft.Column):
     # -- loading ------------------------------------------------------------------------
 
     def _reload(self) -> None:
-        self._load_token += 1
-        token = self._load_token
+        current = self._requests.start()
         self._loading = True
         self._fill_pages = 0
         self.banner.hide()
@@ -329,7 +329,7 @@ class MetaView(ft.Column):
             return rows
 
         def done(_rows) -> None:
-            if token != self._load_token:
+            if not current():
                 return
             self._loading = False
             self._refresh_header()
@@ -338,7 +338,7 @@ class MetaView(ft.Column):
             self._maybe_fill()
 
         def failed(exc: BaseException) -> None:
-            if token != self._load_token:
+            if not current():
                 return
             self._loading = False
             self._list.controls = [EmptyState(ft.Icons.ERROR_OUTLINE, "Couldn't load tournament data", str(exc), action_label="Retry", on_action=self._reload)]
@@ -351,10 +351,10 @@ class MetaView(ft.Column):
             return
         self._loading = True
         before = self.store.loaded
-        token = self._load_token
+        current = self._requests.watch()
 
         def done(_batch) -> None:
-            if token != self._load_token:
+            if not current():
                 return
             self._loading = False
             self._render_rows(reset=False, start=before)
@@ -362,7 +362,7 @@ class MetaView(ft.Column):
             self._maybe_fill()
 
         def failed(exc: BaseException) -> None:
-            if token != self._load_token:
+            if not current():
                 return
             self._loading = False
             self.ctx.toast(f"Couldn't load more: {exc}", "error")

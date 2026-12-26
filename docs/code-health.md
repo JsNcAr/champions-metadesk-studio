@@ -254,6 +254,28 @@ Effort: S is a small single change, M several files, L a staged refactor.
 Items 1–3 build the pieces that item 9 generalises, so do them first. Do item 10 before
 splitting the Calc views further.
 
+## Progress (2026-12-26)
+
+- **Items 1-3 done** (`1fd2a33`, `76e6f7a`, `b266921`).
+- **Item 4 done differently** (`0f8275e`). `ANALYZE` halved the build time but slowed some Meta
+  filters (1st place only: 9 → 39 ms), so the three slow queries now state their join order.
+  Results are identical and no statistics are needed.
+- **Item 5 done** (`eecf41a`): the sync computes the tournament sets it dropped.
+- **Item 6 prototyped** on the database copy (queries and lineup keys only, without building
+  the objects the view uses):
+
+| | Default filter | All placements |
+|---|---|---|
+| Today: load and group | 1.8 s | 14.4 s |
+| Slim query, no migration, details for 40 groups | ~0.5 s | ~2.3 s |
+| Stored lineup key (migration), details for 40 groups | ~0.2 s | ~0.4 s |
+
+  Both options need the view to load a group's details only when it is shown. A stored key
+  depends on the item catalogue (Mega Stones), so it must be recomputed when that changes.
+
+**Delivery:** small changes with no schema or data change go straight to `main`. Items 6 and
+9-13 each get their own branch and pull request.
+
 ## How to reproduce
 
 The tools ran through `uvx` / `npx` without changing the project's dependencies: `coverage`,

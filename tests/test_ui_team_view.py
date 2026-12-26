@@ -459,6 +459,20 @@ class TestTeamLibrary(_TeamViewCase):
         self.store.assign(1, self.lucario)
         self.view._open_team(self.sun)
 
+    def test_a_change_while_the_teams_are_being_read_reads_them_again(self):
+        jobs, shown = [], []
+        self.ctx.run_in_background = lambda work, on_done=None, **kw: jobs.append((work, on_done))
+        self.view.library.set_rows = lambda rows, active: shown.append(sorted(r.name for r in rows))
+        self.view._refresh_library()
+        stale = jobs[0][0]()                     # read before the change below
+        self.store.create_team("Sand")
+        self.view._refresh_library()
+        jobs[0][1](stale)
+        self.assertEqual(shown, [], "the outdated list is not shown")
+        work, on_done = jobs[-1]
+        on_done(work())
+        self.assertIn("Sand", shown[-1])
+
     def test_tiles_show_every_team_with_its_sprites(self):
         from _ui_stubs import check_layout
 

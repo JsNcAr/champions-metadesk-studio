@@ -12,6 +12,7 @@ import flet as ft
 
 from ....domain.pokemon_identity import get_pokemon_sprite_url
 from ...components import EmptyState, Sprite, StatusChip, skeleton_rows
+from ...loading import SingleLoad
 from ...format import absolute_time, plural
 from ...tasks import is_mounted, open_url
 from ...theme import IconSize, Motion, Palette, Radius, Space
@@ -285,8 +286,7 @@ class TopTeamsPanel(ft.Column):
         self._actions = actions
         self._result = None
         self._limit = _PAGE_SIZE
-        self._loading = False
-        self._reload_again = False    # asked for while a load was running
+        self._load = SingleLoad()     # grouping is expensive: never two at once
 
         self._caption = ft.Text("", theme_style=ft.TextThemeStyle.BODY_SMALL, color=Palette.ON_SURFACE_VARIANT)
         self._progress = ft.ProgressBar(visible=False, bar_height=2, color=Palette.PRIMARY, bgcolor=Palette.OUTLINE_VARIANT)
@@ -301,11 +301,8 @@ class TopTeamsPanel(ft.Column):
         """Recompute from the current filters. A cache hit inside the store answers almost
         at once, so the skeleton only shows on the very first load — revisiting the tab
         with unchanged filters just quietly refreshes."""
-        if self._loading:
-            # One load at a time (grouping is expensive); the running one is now outdated.
-            self._reload_again = True
+        if not self._load.start(again=self.reload):
             return
-        self._loading = True
         self._limit = _PAGE_SIZE
         if self._result is None:
             self._list.controls = [skeleton_rows(6)]
@@ -314,22 +311,14 @@ class TopTeamsPanel(ft.Column):
         def work():
             return self.store.top_teams(catalogs=self.ctx.catalogs)
 
-        def superseded() -> bool:
-            self._loading = False
-            if not self._reload_again:
-                return False
-            self._reload_again = False
-            self.reload()
-            return True
-
         def done(result) -> None:
-            if superseded():
+            if self._load.finish():
                 return
             self._result = result
             self._render()
 
         def failed(exc: BaseException) -> None:
-            if superseded():
+            if self._load.finish():
                 return
             self._list.controls = [EmptyState(ft.Icons.ERROR_OUTLINE, "Couldn't group tournament teams", str(exc), action_label="Retry", on_action=self.reload)]
             self._update_self()

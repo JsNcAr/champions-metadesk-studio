@@ -238,7 +238,7 @@ class TestBoxLoadingFeedback(_BoxViewCase):
         self.view._on_filters(replace(self.view.store.filters, sort="usage"))
         # The stub page runs the worker inline, so by now the fetch has been and gone.
         self.assertTrue(self.view.store.usage_map_cached("latest"))
-        self.assertFalse(self.view._usage_loading)
+        self.assertFalse(self.view._usage_load.running)
         self.assertFalse(self.view._loading.visible, "the skeleton gives way once the counts are in")
         self.assertTrue(self.view.grid.visible)
         self.assertEqual(len(self.view.grid.controls), 2)
@@ -248,7 +248,7 @@ class TestBoxLoadingFeedback(_BoxViewCase):
 
         self.view.ensure_loaded()
         # Pin the view in the state it holds while the worker is still running.
-        self.view._usage_loading = True
+        self.view._usage_load.start()
         self.view.store.set_filters(replace(self.view.store.filters, sort="usage"))
         self.view._render()
         self.assertTrue(self.view._loading.visible)

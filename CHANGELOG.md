@@ -10,6 +10,11 @@ for the headings and style.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Meta could show results for the wrong filters.** Changing a filter while the list was still
+  loading could leave the old teams on screen as if they matched.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

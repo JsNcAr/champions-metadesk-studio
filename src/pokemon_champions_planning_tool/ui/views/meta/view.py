@@ -36,6 +36,7 @@ class MetaView(ft.Column):
         self.store = store or MetaStore()
         self._sync_store = SettingsStore()
         self._loading = False
+        self._load_token = 0          # the newest reload; callbacks of older ones do nothing
         self._header_loaded = False   # regulation options + the header count/caption: shared by both tabs
         self._groups: dict[str, EventGroup] = {}
         self._cards: dict[str, EventCard] = {}
@@ -310,6 +311,8 @@ class MetaView(ft.Column):
     # -- loading ------------------------------------------------------------------------
 
     def _reload(self) -> None:
+        self._load_token += 1
+        token = self._load_token
         self._loading = True
         self._fill_pages = 0
         self.banner.hide()
@@ -326,6 +329,8 @@ class MetaView(ft.Column):
             return rows
 
         def done(_rows) -> None:
+            if token != self._load_token:
+                return
             self._loading = False
             self._refresh_header()
             self._render_rows(reset=True)
@@ -333,6 +338,8 @@ class MetaView(ft.Column):
             self._maybe_fill()
 
         def failed(exc: BaseException) -> None:
+            if token != self._load_token:
+                return
             self._loading = False
             self._list.controls = [EmptyState(ft.Icons.ERROR_OUTLINE, "Couldn't load tournament data", str(exc), action_label="Retry", on_action=self._reload)]
             self._update_self()
@@ -344,14 +351,19 @@ class MetaView(ft.Column):
             return
         self._loading = True
         before = self.store.loaded
+        token = self._load_token
 
         def done(_batch) -> None:
+            if token != self._load_token:
+                return
             self._loading = False
             self._render_rows(reset=False, start=before)
             self._update_self()
             self._maybe_fill()
 
         def failed(exc: BaseException) -> None:
+            if token != self._load_token:
+                return
             self._loading = False
             self.ctx.toast(f"Couldn't load more: {exc}", "error")
             self._update_self()

@@ -7,6 +7,7 @@ re-entering the view with unchanged filters costs nothing.
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
@@ -152,6 +153,11 @@ class MetaStore:
         self.exhausted: bool = False
         self._loaded_key: MetaFilters | None = None
         self._stale: bool = True
+        # Loads run on workers and can finish in any order. Only the newest first page is
+        # applied; ``_data_version`` notices an invalidate() that lands while one runs.
+        self._generation = 0
+        self._data_version = 0
+        self._apply_lock = threading.Lock()
         # Base species ids of owned (not planned) box entries; every query carries them so
         # rows are marked, and the Box filter counts against them.
         self.box_species: frozenset[str] = frozenset()
@@ -200,41 +206,53 @@ class MetaStore:
         self._box_loaded = True
         return species
 
-    def _query_kwargs(self) -> dict:
+    def _query_kwargs(self, filters: MetaFilters | None = None) -> dict:
+        filters = filters or self.filters
         if not self._box_loaded:
             self.refresh_box()
         # An empty box marks nothing (every row would read "0/6"); the Box filter itself
         # still needs the list to reject everything, hence [] rather than None there.
         owned = sorted(self.box_species)
-        return {**self.filters.to_query_kwargs(), "owned_species": owned if (owned or self.filters.max_missing is not None) else None}
+        return {**filters.to_query_kwargs(), "owned_species": owned if (owned or filters.max_missing is not None) else None}
 
     def invalidate(self) -> None:
         """New data landed; the next load re-queries even with unchanged filters."""
+        self._data_version += 1
         self._stale = True
         self._top_teams_cache = None
 
     # -- loading (each call is one session) ---------------------------------------------
 
     def load_first_page(self) -> list[MetaTeamRow]:
+        with self._apply_lock:
+            self._generation += 1
+            generation = self._generation
+        filters, data_version = self.filters, self._data_version
         with self._sf() as s:
             svc = TournamentService(s)
-            kwargs = self._query_kwargs()
-            self.total = svc.count_teams(**kwargs)
-            self.rows = svc.search_team_rows(**kwargs, limit=PAGE_SIZE, offset=0)
-        self.exhausted = len(self.rows) >= self.total
-        self._loaded_key = self.filters
-        self._stale = False
-        return self.rows
+            kwargs = self._query_kwargs(filters)
+            total = svc.count_teams(**kwargs)
+            rows = svc.search_team_rows(**kwargs, limit=PAGE_SIZE, offset=0)
+        with self._apply_lock:
+            if generation != self._generation:
+                return self.rows            # a newer load owns the list
+            self.total, self.rows = total, rows
+            self.exhausted = len(rows) >= total
+            self._loaded_key = filters
+            self._stale = data_version != self._data_version
+        return rows
 
     def load_more(self) -> list[MetaTeamRow]:
-        if self.exhausted:
+        generation, filters, offset = self._generation, self._loaded_key, self.loaded
+        if self.exhausted or filters != self.filters:
             return []
         with self._sf() as s:
-            batch = TournamentService(s).search_team_rows(
-                **self._query_kwargs(), limit=PAGE_SIZE, offset=self.loaded
-            )
-        self.rows.extend(batch)
-        self.exhausted = not batch or len(self.rows) >= self.total
+            batch = TournamentService(s).search_team_rows(**self._query_kwargs(filters), limit=PAGE_SIZE, offset=offset)
+        with self._apply_lock:
+            if generation != self._generation or filters != self.filters:
+                return []                   # this page belongs to a list no longer shown
+            self.rows.extend(batch)
+            self.exhausted = not batch or len(self.rows) >= self.total
         return batch
 
     def teams_for_event(self, tournament_id: str) -> list[MetaTeamRow]:

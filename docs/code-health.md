@@ -276,6 +276,11 @@ splitting the Calc views further.
   Both options need the view to load a group's details only when it is shown. A stored key
   depends on the item catalogue (Mega Stones), so it must be recomputed when that changes.
 
+- **Item 6 done** without a migration: the ranking reads one packed row per team, and a lineup's
+  details load on demand. Measured on the database copy: default filter 1.8 → 0.44 s, all
+  placements 14.5 → 3.0 s, with the same lineups; a card's details take 9 ms (median) to 0.2 s.
+  A stored lineup key remains the option if all placements needs to be faster.
+
 **Delivery:** small changes with no schema or data change go straight to `main`. Items 6 and
 9-13 each get their own branch and pull request.
 

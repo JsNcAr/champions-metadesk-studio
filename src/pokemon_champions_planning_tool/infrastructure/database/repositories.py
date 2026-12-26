@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import or_
+from sqlalchemy import String, cast, or_, type_coerce
 from sqlmodel import Session, delete, func, select
 
 from ...config import MOVE_CATALOG_SCHEMA_VERSION, SPECIES_CATALOG_SCHEMA_VERSION
@@ -1679,7 +1679,17 @@ class TournamentRepository:
         )
         return int(self.session.exec(select(func.count()).select_from(stmt.subquery())).one() or 0)
 
-    def team_members_for_filters(
+    def roster_rows_for_teams(self, team_ids: Sequence[str]) -> list[Any]:
+        """One row per roster slot of the given teams (ids as
+        ``lineup_rows_for_filters`` returns them), with their team and tournament."""
+        member_team = type_coerce(TournamentTeamMemberRecord.tournament_team_id, String)
+        rows: list[Any] = []
+        for start in range(0, len(team_ids), 10_000):    # stay under SQLite's parameter limit
+            stmt = self._roster_rows().where(member_team.in_(list(team_ids[start:start + 10_000])))
+            rows.extend(self.session.exec(stmt).all())
+        return rows
+
+    def _filtered_team_ids(
         self,
         query: str | None = None,
         regulation_filter: str | None = None,
@@ -1692,17 +1702,9 @@ class TournamentRepository:
         owned_species: Sequence[str] | None = None,
         max_missing: int | None = None,
         battle_format_filter: str | None = "doubles",
-    ) -> list[Any]:
-        """One row per roster slot of every team matching the same filters as
-        ``search_teams``, for grouping teams by lineup (Top teams).
-
-        Unpaged: the caller groups the whole filtered set in Python. The team ids are
-        resolved once with the shared filter clauses, then every member row for those
-        teams is joined to its team and tournament in a single query — the same shape
-        as ``move_usage_all``, which reads faster than probing the team/tournament
-        tables per roster row.
-        """
-        team_ids = self._apply_search_filters(
+    ) -> Any:
+        """A subquery of the team ids matching these filters (those of ``search_teams``)."""
+        return self._apply_search_filters(
             self._joined_teams(),
             query=query,
             regulation_filter=regulation_filter,
@@ -1717,7 +1719,52 @@ class TournamentRepository:
             battle_format_filter=battle_format_filter,
         ).with_only_columns(TournamentTeamRecord.tournament_team_id)
 
+    def lineup_rows_for_filters(self, **filters: Any) -> list[Any]:
+        """(team_id, tournament_id, placement, roster) per matching team: only what
+        ranking lineups needs.
+
+        ``roster`` packs the team's slots, ``slot␟species␟item`` joined by ``␞`` (the
+        ASCII unit and record separators, in no particular order). One row per team and
+        ids left as stored strings: building half a million member rows, their UUIDs and
+        dates is most of the cost of the full rows.
+        """
+        member = TournamentTeamMemberRecord
+        unit, record = func.char(31), func.char(30)
+        packed = cast(member.slot_position, String) + unit + member.canonical_id + unit + func.coalesce(member.item, "")
         stmt = (
+            select(
+                type_coerce(TournamentTeamRecord.tournament_team_id, String).label("team_id"),
+                TournamentTeamRecord.tournament_id.label("tournament_id"),
+                TournamentTeamRecord.placement.label("placement"),
+                func.group_concat(packed, record).label("roster"),
+            )
+            .select_from(member)
+            .join(TournamentTeamRecord, member.tournament_team_id == TournamentTeamRecord.tournament_team_id)
+            .where(member.tournament_team_id.in_(self._filtered_team_ids(**filters)))
+            .group_by(member.tournament_team_id)
+        )
+        return list(self.session.exec(stmt).all())
+
+    def tournament_dates(self) -> dict[str, datetime]:
+        return dict(self.session.exec(select(TournamentRecord.tournament_id, TournamentRecord.event_date)).all())
+
+    def team_headers(self, team_ids: Sequence[str]) -> list[Any]:
+        """(team_id, player_name, standing_label, tournament_name) for the given teams."""
+        team = type_coerce(TournamentTeamRecord.tournament_team_id, String)
+        rows: list[Any] = []
+        for start in range(0, len(team_ids), 10_000):
+            stmt = (
+                select(team.label("team_id"), TournamentTeamRecord.player_name, TournamentTeamRecord.standing_label,
+                       TournamentRecord.name.label("tournament_name"), TournamentRecord.tournament_id)
+                .join(TournamentRecord, TournamentTeamRecord.tournament_id == TournamentRecord.tournament_id)
+                .where(team.in_(list(team_ids[start:start + 10_000])))
+            )
+            rows.extend(self.session.exec(stmt).all())
+        return rows
+
+    @staticmethod
+    def _roster_rows() -> Any:
+        return (
             select(
                 TournamentTeamRecord.tournament_team_id,
                 TournamentTeamRecord.tournament_id,
@@ -1738,10 +1785,8 @@ class TournamentRepository:
             .select_from(TournamentTeamMemberRecord)
             .join(TournamentTeamRecord, TournamentTeamMemberRecord.tournament_team_id == TournamentTeamRecord.tournament_team_id)
             .join(TournamentRecord, TournamentTeamRecord.tournament_id == TournamentRecord.tournament_id)
-            .where(TournamentTeamMemberRecord.tournament_team_id.in_(team_ids))
             .order_by(TournamentTeamRecord.tournament_team_id, TournamentTeamMemberRecord.slot_position)
         )
-        return list(self.session.exec(stmt).all())
 
     def move_usage(self, canonical_id: str, *, include_megas: bool = True, battle_format: str | None = "doubles") -> list[tuple[str, int]]:
         """(move name, rosters using it) for a species across every stored team, most used first.

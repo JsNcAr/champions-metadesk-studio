@@ -21,7 +21,7 @@ from ....domain.search import parse_search_query, remove_query_token
 from ....infrastructure.database.database import get_session
 from ....infrastructure.database.repositories import BoxRepository
 from ....services.tournament_service import MetaSummary, MetaTeamRow, TournamentService
-from .top_teams import MIN_TEAMS_DEFAULT, TopTeamsResult, group_teams
+from .top_teams import MIN_TEAMS_DEFAULT, TopTeam, TopTeamsResult, group_lineups, with_details
 
 SessionFactory = Callable[[], AbstractContextManager[Session]]
 
@@ -269,6 +269,12 @@ class MetaStore:
         with self._sf() as s:
             return TournamentService(s).list_regulations()
 
+    def top_team_details(self, team: TopTeam, *, catalogs: Any) -> TopTeam:
+        """``team`` (from ``top_teams``) with its teams and item spread; blocking."""
+        with self._sf() as s:
+            rows = TournamentService(s).roster_rows_for_teams(team.team_ids)
+        return with_details(team, rows, catalogs)
+
     def top_teams(self, *, catalogs: Any, min_teams: int = MIN_TEAMS_DEFAULT) -> TopTeamsResult:
         """Group every team matching the current filters by lineup (same six species and
         Mega forms). Cached by the filters, the catalogue in use and ``min_teams``;
@@ -279,8 +285,9 @@ class MetaStore:
         if self._top_teams_cache is not None and self._top_teams_cache[0] == key:
             return self._top_teams_cache[1]
         with self._sf() as s:
-            rows = TournamentService(s).team_members_for_filters(**self._query_kwargs(filters))
-        result = group_teams(rows, catalogs, min_teams=min_teams)
+            service = TournamentService(s)
+            rows, event_dates = service.lineup_rows_for_filters(**self._query_kwargs(filters))
+            result = group_lineups(rows, catalogs, min_teams=min_teams, event_dates=event_dates, headers=service.team_headers)
         if data_version == self._data_version:     # else it was invalidated while being computed
             self._top_teams_cache = (key, result)
         return result

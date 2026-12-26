@@ -3,6 +3,7 @@ repository query they are both built on."""
 
 import sys
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,8 +24,9 @@ from pokemon_champions_planning_tool.ui.catalogs import Catalogs  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.meta.top_teams import (  # noqa: E402
     TREND_MIN_SAMPLE,
     consensus_paste,
-    group_teams,
+    group_lineups,
     member_key,
+    with_details,
 )
 
 D0 = datetime(2026, 9, 1, tzinfo=timezone.utc)   # "today" for the fixtures below
@@ -116,14 +118,21 @@ class _RepoBase(unittest.TestCase):
         return str(team.tournament_team_id)
 
     def rows(self, **filters):
-        return self.svc.team_members_for_filters(**filters)
+        matched, _dates = self.svc.lineup_rows_for_filters(**filters)
+        return self.svc.roster_rows_for_teams([r.team_id for r in matched])
+
+    def group(self, *, min_teams=2):
+        """What the app does: rank from the packed rows, then fill in each lineup."""
+        rows, dates = self.svc.lineup_rows_for_filters()
+        result = group_lineups(rows, CATALOGS, min_teams=min_teams, event_dates=dates, headers=self.svc.team_headers)
+        return replace(result, teams=tuple(with_details(t, self.svc.roster_rows_for_teams(t.team_ids), CATALOGS) for t in result.teams))
 
 
 class TestGrouping(_RepoBase):
     def test_different_items_group_together(self):
         self.add_team(tyranitar_item="Choice Scarf")
         self.add_team(tyranitar_item="Life Orb", player="P2")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         self.assertEqual(len(result.teams), 1)
         self.assertEqual(result.teams[0].count, 2)
         self.assertEqual(result.total_teams, 2)
@@ -131,7 +140,7 @@ class TestGrouping(_RepoBase):
     def test_a_mega_is_a_different_team(self):
         self.add_team(tyranitar_item="Choice Scarf")
         self.add_team(mega="charizard-mega-y", player="P2")
-        result = group_teams(self.rows(), CATALOGS, min_teams=1)
+        result = self.group(min_teams=1)
         self.assertEqual(len(result.teams), 2)
         keys = {g.key for g in result.teams}
         self.assertIn(("charizard-mega-y", *sorted(CORE)), keys)
@@ -139,14 +148,14 @@ class TestGrouping(_RepoBase):
     def test_x_and_y_stones_differ(self):
         self.add_team(mega="charizard-mega-x")
         self.add_team(mega="charizard-mega-y", player="P2")
-        result = group_teams(self.rows(), CATALOGS, min_teams=1)
+        result = self.group(min_teams=1)
         self.assertEqual(len(result.teams), 2)
         self.assertNotEqual(result.teams[0].key, result.teams[1].key)
 
     def test_slot_order_does_not_matter(self):
         self.add_team(tyranitar_item="Choice Scarf", extra_species=CORE)
         self.add_team(tyranitar_item="Choice Scarf", extra_species=tuple(reversed(CORE)), player="P2")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         self.assertEqual(len(result.teams), 1)
         self.assertEqual(result.teams[0].count, 2)
 
@@ -156,7 +165,7 @@ class TestGrouping(_RepoBase):
         # A five-member team: drop one slot by hand.
         team = TournamentTeamRecord(tournament_id="t1", player_name="P3", placement=3, showdown_text="x")
         self.svc.repo.save_team(team, [TournamentTeamMemberRecord(slot_position=1, canonical_id="tyranitar", species_name="Tyranitar", item="Choice Scarf")])
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         self.assertEqual(result.total_teams, 2, "the incomplete team does not count")
         self.assertEqual(result.incomplete_teams, 1)
 
@@ -164,7 +173,7 @@ class TestGrouping(_RepoBase):
         self.add_team(tyranitar_item="Choice Scarf")
         self.add_team(tyranitar_item="Life Orb", player="P2")
         self.add_team(mega="charizard-mega-y", player="P3")   # only one team: below the default minimum
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         self.assertEqual(len(result.teams), 1, "the lone Mega team is hidden")
         self.assertEqual(result.total_teams, 3, "but still counted")
         self.assertAlmostEqual(result.teams[0].share, 2 / 3)
@@ -174,14 +183,14 @@ class TestGrouping(_RepoBase):
         self.add_team(tyranitar_item="Choice Scarf", player="P2")
         self.add_team(mega="charizard-mega-y", player="P3")
         self.add_team(mega="charizard-mega-y", player="P4")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         self.assertEqual(len(result.teams), 2)
         self.assertAlmostEqual(sum(g.share for g in result.teams), 1.0)
 
     def test_best_finish_and_top_cut(self):
         self.add_team(tyranitar_item="Choice Scarf", placement=1, player="Winner")
         self.add_team(tyranitar_item="Choice Scarf", placement=16, player="Loser")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         team = result.teams[0]
         self.assertEqual((team.best.placement, team.best.player_name), (1, "Winner"))
         self.assertAlmostEqual(team.top_cut, 0.5, msg="only the 1st-place finish is top 8")
@@ -190,7 +199,7 @@ class TestGrouping(_RepoBase):
         self.add_team(tyranitar_item="Choice Scarf", move_overrides=("Rock Slide", "Knock Off", "Ice Punch", "Low Kick"))
         self.add_team(tyranitar_item="Choice Scarf", player="P2", move_overrides=("Rock Slide", "Knock Off", "Ice Punch", "Stone Edge"))
         self.add_team(tyranitar_item="Life Orb", player="P3", move_overrides=("Rock Slide", "Knock Off", "Superpower", "Low Kick"))
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         moves = dict(result.teams[0].spread["tyranitar"].moves)
         self.assertAlmostEqual(moves["Rock Slide"], 1.0, msg="run by all 3 teams")
         self.assertAlmostEqual(moves["Knock Off"], 1.0)
@@ -200,7 +209,7 @@ class TestGrouping(_RepoBase):
         self.add_team(tyranitar_item="Choice Scarf", nature="Adamant")
         self.add_team(tyranitar_item="Choice Scarf", player="P2", nature="Adamant")
         self.add_team(tyranitar_item="Life Orb", player="P3", nature="Jolly")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         nature = result.teams[0].spread["tyranitar"].nature
         self.assertEqual(nature[0], "Adamant")
         self.assertAlmostEqual(nature[1], 2 / 3, msg="run by 2 of 3 teams")
@@ -210,7 +219,7 @@ class TestGrouping(_RepoBase):
         # different date needs a different tournament id.
         self.add_team(tyranitar_item="Choice Scarf", date=D0, tid="t-recent")
         self.add_team(tyranitar_item="Choice Scarf", date=D0 - timedelta(days=45), player="P2", tid="t-prior")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         self.assertIsNone(result.teams[0].trend)
 
     def test_trend_reflects_a_swing_between_windows(self):
@@ -222,7 +231,7 @@ class TestGrouping(_RepoBase):
         for i in range(6):
             self.add_team(tyranitar_item="Choice Scarf", date=D0, player=f"recent-{i}", tid=f"t-tt-recent-{i}")
         self.add_team(tyranitar_item="Choice Scarf", date=D0 - timedelta(days=45), player="prior-0", tid="t-tt-prior")
-        result = group_teams(self.rows(), CATALOGS, min_teams=1)
+        result = self.group(min_teams=1)
         tyranitar = next(g for g in result.teams if "tyranitar" in g.key)
         self.assertIsNotNone(tyranitar.trend)
         self.assertGreater(tyranitar.trend, 0, "Tyranitar picked up share in the recent window")
@@ -233,7 +242,7 @@ class TestConsensusSet(_RepoBase):
         self.add_team(tyranitar_item="Choice Scarf", move_overrides=("Rock Slide", "Knock Off", "Ice Punch", "Low Kick"))
         self.add_team(tyranitar_item="Choice Scarf", player="P2", move_overrides=("Rock Slide", "Knock Off", "Ice Punch", "Stone Edge"))
         self.add_team(tyranitar_item="Life Orb", player="P3", move_overrides=("Rock Slide", "Knock Off", "Superpower", "Low Kick"))
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         text = consensus_paste(result.teams[0], CATALOGS)
         self.assertIn("Tyranitar @ Choice Scarf", text, "held by 2 of 3 teams")
         self.assertIn("- Rock Slide", text)
@@ -243,14 +252,14 @@ class TestConsensusSet(_RepoBase):
     def test_a_mega_keeps_its_stone(self):
         self.add_team(mega="charizard-mega-y")
         self.add_team(mega="charizard-mega-y", player="P2")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         text = consensus_paste(result.teams[0], CATALOGS)
         self.assertIn("Charizard-Mega-Y @ Charizardite Y", text)
 
     def test_points_come_from_the_pastes_or_are_left_out(self):
         self.add_team(tyranitar_item="Choice Scarf", points="4 HP / 32 Atk", nature="Adamant")
         self.add_team(tyranitar_item="Choice Scarf", points="4 HP / 32 Atk", nature="Adamant", player="P2")
-        with_points = group_teams(self.rows(), CATALOGS)
+        with_points = self.group()
         text = consensus_paste(with_points.teams[0], CATALOGS)
         self.assertIn("EVs: 4 HP / 32 Atk", text)
         self.assertIn("Adamant Nature", text)
@@ -259,14 +268,14 @@ class TestConsensusSet(_RepoBase):
         self.setUp()
         self.add_team(tyranitar_item="Choice Scarf")
         self.add_team(tyranitar_item="Choice Scarf", player="P2")
-        no_points = group_teams(self.rows(), CATALOGS)
+        no_points = self.group()
         text = consensus_paste(no_points.teams[0], CATALOGS)
         self.assertNotIn("EVs:", text, "no paste had a points line")
 
     def test_the_text_parses_back_to_the_same_six(self):
         self.add_team(tyranitar_item="Choice Scarf")
         self.add_team(tyranitar_item="Choice Scarf", player="P2")
-        result = group_teams(self.rows(), CATALOGS)
+        result = self.group()
         text = consensus_paste(result.teams[0], CATALOGS)
         parsed = parse_showdown_text(text)
         self.assertEqual(len(parsed.slots), 6)
@@ -299,7 +308,7 @@ class TestRepositoryFilters(_RepoBase):
             {"placement_filter": 1},
         ):
             with self.subTest(**kwargs):
-                team_ids = {row.team_id for row in self.svc.team_members_for_filters(**kwargs)}
+                team_ids = {row.team_id for row in self.rows(**kwargs)}
                 self.assertEqual(len(team_ids), self.svc.count_teams(**kwargs))
 
     def test_every_matched_team_has_six_member_rows(self):

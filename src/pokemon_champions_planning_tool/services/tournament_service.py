@@ -355,9 +355,19 @@ class TournamentService:
     def count_teams(self, **filters: Any) -> int:
         return self.repo.count_teams(**filters)
 
-    def team_members_for_filters(self, **filters: Any) -> list[TopTeamMemberRow]:
-        """Every roster slot of every team matching the same filters as
-        ``search_team_rows``, for Top teams to group by lineup."""
+    def roster_rows_for_teams(self, team_ids: Sequence[str]) -> list[TopTeamMemberRow]:
+        """Every roster slot of these teams (ids from ``lineup_rows_for_filters``)."""
+        return self._member_rows(self.repo.roster_rows_for_teams(team_ids))
+
+    def lineup_rows_for_filters(self, **filters: Any) -> tuple[list[Any], dict[str, datetime]]:
+        """One packed row per team for Top teams to rank lineups from, and each tournament's date."""
+        return self.repo.lineup_rows_for_filters(**filters), self.repo.tournament_dates()
+
+    def team_headers(self, team_ids: Sequence[str]) -> list[Any]:
+        return self.repo.team_headers(team_ids)
+
+    @staticmethod
+    def _member_rows(rows: Sequence[Any]) -> list[TopTeamMemberRow]:
         return [
             TopTeamMemberRow(
                 team_id=team_id,
@@ -379,7 +389,7 @@ class TournamentService:
             for (
                 team_id, tournament_id, tournament_name, event_date, player_name, placement, standing_label,
                 pokepast_url, showdown_text, slot, canonical_id, item, ability, nature, moves,
-            ) in self.repo.team_members_for_filters(**filters)
+            ) in rows
         ]
 
     def list_regulations(self) -> list[str]:

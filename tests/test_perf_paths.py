@@ -13,7 +13,7 @@ from pokemon_champions_planning_tool.infrastructure.database.models import (
 )
 from pokemon_champions_planning_tool.domain.pokemon_identity import base_canonical_id
 from pokemon_champions_planning_tool.infrastructure.database.repositories import TournamentRepository
-from pokemon_champions_planning_tool.main import _startup_check_due
+from pokemon_champions_planning_tool.services.app_state import check_due
 from pokemon_champions_planning_tool.services.tournament_service import TournamentService
 
 
@@ -85,7 +85,7 @@ class TestPartnerCacheAndStartupGate(_Db):
             MoveRecord,
             SpeciesRecord,
         )
-        from pokemon_champions_planning_tool.main import catalogues_missing
+        from pokemon_champions_planning_tool.services.catalog_bootstrap import catalogues_missing
 
         # _Db seeds champions_species only, so three catalogues are still empty.
         self.assertTrue(catalogues_missing(self.session))
@@ -98,10 +98,10 @@ class TestPartnerCacheAndStartupGate(_Db):
         self.assertFalse(catalogues_missing(self.session), "every catalogue has data now")
 
     def test_startup_gate_runs_once_per_day(self):
-        self.assertTrue(_startup_check_due(self.session, "startup.test", hours=24))
-        self.assertFalse(_startup_check_due(self.session, "startup.test", hours=24), "checked just now")
+        self.assertTrue(check_due(self.session, "startup.test", hours=24))
+        self.assertFalse(check_due(self.session, "startup.test", hours=24), "checked just now")
         self.repo.set_state("startup.test", (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat())
-        self.assertTrue(_startup_check_due(self.session, "startup.test", hours=24))
+        self.assertTrue(check_due(self.session, "startup.test", hours=24))
 
 
 class TestRewrittenAggregates(unittest.TestCase):

@@ -12,6 +12,7 @@ from .. import __version__, storage
 from ..brand import WINDOW_ICON
 from ..config import APP_NAME, DEFAULT_PREFERENCES_FILENAME
 from ..infrastructure.database.database import get_session
+from ..services.catalog_bootstrap import bootstrap_catalogues, catalogues_missing, refresh_catalogues
 from ..services.tournament_service import TournamentService
 from ..services import update_check
 from ..services.tournament_sync_service import sync_tournaments_once_per_process
@@ -55,8 +56,6 @@ def _start_catalogue_refresh(ctx: AppContext, shell: AppShell) -> None:
     gone stale. Before this, a fresh install showed no window at all until four downloads
     had finished.
     """
-
-    from ..main import bootstrap_catalogues, catalogues_missing, refresh_catalogues
 
     with get_session() as session:
         first_run = catalogues_missing(session)

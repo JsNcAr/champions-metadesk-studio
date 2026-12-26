@@ -12,6 +12,7 @@ for the headings and style.
 
 ### Fixed
 
+- **Closing the window right after a sync no longer logs an error.**
 - **Meta could show results for the wrong filters.** Changing a filter while the list was still
   loading could leave the old teams on screen as if they matched.
 - **Top teams ignored a filter changed while it was loading.** It now recalculates.

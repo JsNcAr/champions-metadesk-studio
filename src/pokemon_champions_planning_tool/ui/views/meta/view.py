@@ -14,7 +14,7 @@ from ...components.banner import InlineBanner
 from ...components.inputs import SEARCH_FIELD_STYLE
 from ...context import AppContext
 from ...format import plural, relative_time
-from ...tasks import Debouncer, grid_tile_aspect, is_mounted
+from ...tasks import Debouncer, grid_tile_aspect, is_mounted, page_alive
 from ...theme import Accent, DEFAULT_WINDOW_WIDTH, IconSize, Layout, Palette, Space
 from ..settings.store import SettingsStore
 from .row import EVENT_CARD_HEIGHT, EVENT_CARD_MAX_EXTENT, EventCard, EventDialog, EventGroup, EventHeader, TeamRow
@@ -766,7 +766,7 @@ class MetaView(ft.Column):
 
         async def _hide() -> None:
             await asyncio.sleep(delay_s)
-            if indicator.phase == shown_phase:
+            if page_alive(self.ctx.page) and indicator.phase == shown_phase:   # the window may have closed
                 indicator.hide()
 
         self.ctx.page.run_task(_hide)

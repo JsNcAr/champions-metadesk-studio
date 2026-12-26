@@ -20,7 +20,7 @@ from ..components.banner import InlineBanner
 from ..context import AppContext
 from ..events import NAVIGATE
 from ..format import MAC, shortcut
-from ..tasks import is_mounted, skip_auto_update
+from ..tasks import is_mounted, page_alive, skip_auto_update
 from ..theme import DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, IconSize, Layout, Motion, Palette, Space
 
 ViewFactory = Callable[[], ft.Control]
@@ -299,7 +299,8 @@ class AppShell(ft.Row):
         async def _run() -> None:
             import asyncio
             await asyncio.sleep(seconds)
-            fn()
+            if page_alive(self.ctx.page):   # the window may have closed meanwhile
+                fn()
 
         self.ctx.page.run_task(_run)
 

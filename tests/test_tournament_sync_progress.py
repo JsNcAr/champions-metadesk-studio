@@ -1,5 +1,6 @@
 """Sync progress reporting, single-flight lock, batched writes, WAL pragmas, UI indicators."""
 
+import asyncio
 import sqlite3
 import tempfile
 import threading
@@ -165,6 +166,24 @@ class TestIndicators(unittest.TestCase):
         self.assertFalse(settings.row_tournaments._bar.visible)
         serialise(meta)
         serialise(settings)
+
+    def test_the_indicator_is_left_alone_once_the_window_has_closed(self):
+        from pokemon_champions_planning_tool.ui.views.meta import view as meta_view
+        from pokemon_champions_planning_tool.ui.views.meta.store import MetaStore
+
+        page = StubPage()
+        engine = create_engine("sqlite:///:memory:")
+        self.addCleanup(engine.dispose)
+        meta = meta_view.MetaView(AppContext(page), MetaStore(lambda: Session(engine)))
+        meta.sync_indicator.visible = True
+        scheduled = []
+        page.run_task = lambda fn, *args: scheduled.append(fn)
+        meta._hide_indicator_later(delay_s=0)
+        with patch.object(meta_view, "page_alive", return_value=False):
+            asyncio.run(scheduled[0]())
+        self.assertTrue(meta.sync_indicator.visible, "not touched")
+        asyncio.run(scheduled[0]())
+        self.assertFalse(meta.sync_indicator.visible)
 
     def test_context_relays_progress_from_the_worker(self):
         page = StubPage()

@@ -143,19 +143,30 @@ class MoveCard(ft.Container):
 
     def _apply(self, name: str | None, info, result: MoveResult | None, *, active: bool, effect: str | None, crit: bool) -> None:
         self.result = result
-        muted = Palette.ON_SURFACE_VARIANT
         if not name:
-            self._name.value = f"Move {self.index + 1}…"
-            self._name.color = Palette.DISABLED
-            self._category.icon, self._category.color = ft.Icons.ADD, Palette.DISABLED
-            self._info.visible = self._bp.visible = self._eff.visible = self._effect.visible = self._bar.visible = self._activate.visible = self._crit.visible = False
-            self._targets.visible = False
-            self._pct.value = self._ko.value = ""
-            self._ko.visible = False
-            self.bgcolor = Palette.SURFACE_3
-            self._set_border(Palette.OUTLINE, Palette.OUTLINE_VARIANT)
-            self._collapse()
+            self._show_empty()
             return
+        is_status = self._show_move(name, info, result, active=active, effect=effect, crit=crit)
+        self._show_targets(result)
+        if result is None or not result.ok:
+            self._show_no_damage(result, explain=not is_status and effect is None)
+            return
+        self._show_damage(result)
+
+    def _show_empty(self) -> None:
+        self._name.value = f"Move {self.index + 1}…"
+        self._name.color = Palette.DISABLED
+        self._category.icon, self._category.color = ft.Icons.ADD, Palette.DISABLED
+        self._info.visible = self._bp.visible = self._eff.visible = self._effect.visible = self._bar.visible = self._activate.visible = self._crit.visible = False
+        self._targets.visible = False
+        self._pct.value = self._ko.value = ""
+        self._ko.visible = False
+        self.bgcolor = Palette.SURFACE_3
+        self._set_border(Palette.OUTLINE, Palette.OUTLINE_VARIANT)
+        self._collapse()
+
+    def _show_move(self, name: str, info, result: MoveResult | None, *, active: bool, effect: str | None, crit: bool) -> bool:
+        """The move's name, colours and toggles. True for a status move."""
         type_name = (result.type if result is not None and result.type else (info.type if info is not None else None)) or None
         category = (result.category if result is not None and result.category else (info.category if info is not None else None)) or ""
         colour = type_color(type_name.lower()) if type_name and type_name != "???" else Palette.OUTLINE
@@ -174,6 +185,9 @@ class MoveCard(ft.Container):
         self._activate.label = ft.Text("Active" if active else "Activate")
         self._effect.visible = bool(effect) or (is_status and result is not None)
         self._effect.value = effect or ("Status move" if is_status else "")
+        return is_status
+
+    def _show_targets(self, result: MoveResult | None) -> None:
         targets = result.targets if result is not None else None
         self._targets.visible = targets is not None
         if targets is not None:
@@ -181,17 +195,20 @@ class MoveCard(ft.Container):
             self._targets_icon.icon = ft.Icons.GROUPS_2_OUTLINED if targets == 2 else ft.Icons.PERSON_OUTLINE
             self._targets.tooltip = TARGETS_TIP[targets]
             self._targets.bgcolor = alpha(Palette.SECONDARY, 0.2) if targets == 2 else None
-        if result is None or not result.ok:
-            self._bp.visible = self._eff.visible = self._bar.visible = False
-            if result is not None and result.error and not is_status and effect is None:
-                self._pct.value = "—"
-                self._pct.color = muted
-                self._ko.value = result.error
-            else:
-                self._pct.value = self._ko.value = ""
-            self._ko.visible = bool(self._ko.value)
-            self._collapse()
-            return
+
+    def _show_no_damage(self, result: MoveResult | None, *, explain: bool) -> None:
+        """No damage to draw; ``explain`` says why when the calc gave a reason."""
+        self._bp.visible = self._eff.visible = self._bar.visible = False
+        if result is not None and result.error and explain:
+            self._pct.value = "—"
+            self._pct.color = Palette.ON_SURFACE_VARIANT
+            self._ko.value = result.error
+        else:
+            self._pct.value = self._ko.value = ""
+        self._ko.visible = bool(self._ko.value)
+        self._collapse()
+
+    def _show_damage(self, result: MoveResult) -> None:
         self._bp.visible = result.bp is not None
         self._bp.set(f"{result.bp:g} BP", "neutral")
         eff = result.effectiveness
@@ -201,7 +218,7 @@ class MoveCard(ft.Container):
         self._pct.value = f"{result.min_pct:g}–{result.max_pct:g}%"
         self._pct.color = damage_colour(result.max_pct)
         self._ko.value = result.ko_text or f"{result.min_dmg}–{result.max_dmg} HP"
-        self._ko.color = Palette.ERROR if "OHKO" in (result.ko_text or "") else muted
+        self._ko.color = Palette.ERROR if "OHKO" in (result.ko_text or "") else Palette.ON_SURFACE_VARIANT
         self._ko.visible = True
         self._bar.visible = True
         self._bar.set_range(result.min_pct, result.max_pct)

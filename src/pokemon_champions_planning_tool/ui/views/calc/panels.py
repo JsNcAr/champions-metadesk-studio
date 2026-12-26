@@ -460,82 +460,104 @@ class PokemonPanel(ft.Container):
             species = self.store.species(self.side)
             stats = self.store.stats(self.side)
             if species is None:
-                self._name.value = "Pick a species"
-                self._types.controls = []
-                self._mega.visible = self._form.visible = self._speed.visible = self._legality.visible = self._ability_on.visible = False
-                self._caption.value = "" if state.species is None else f"Unknown species: {state.species}"
-                self.search.hint_text = "Search a Pokémon, or pick one from your team or the side panel…" if state.species is None else f"Unknown species: {state.species}"
-                self.sprite.set_src(None)
-                self.sprite.set_tooltip(None)
-                self.editor.visible = False
-                self.radar.set_stats(None)
+                self._show_no_species(state)
             else:
-                self.search.hint_text = "Search a Pokémon…"
-                self._name.value = species.name
-                self._types.controls = [TypeChip(t, size="sm") for t in species.types_lower]
-                self._mega.visible = species.is_mega
-                form_choices = self.store.catalogs.form_choices_for(species.canonical_id)
-                if form_choices and self.store.mega_enabled:
-                    self._form.visible = True
-                    self._form.segments = [ft.Segment(value=cid, label=ft.Text(lbl)) for cid, lbl in form_choices]
-                    self._form.selected = [species.canonical_id]
-                else:
-                    self._form.visible = False
-                    self._form.segments = [ft.Segment(value="base", label=ft.Text("Base"))]
-                    self._form.selected = ["base"]
-                order = self.store.speed_order()
-                faster = order == self.side
-                self._speed.visible = True
-                self._speed.set(f"Spe {self.store.speed(self.side)}{' ▲' if faster else (' ▼' if order == self.other else '')}",
-                                "success" if faster else ("error" if order == self.other else "neutral"),
-                                tooltip="Moves first" if faster else ("Moves second" if order == self.other else "Speed tie"))
-                bits = [state.source] if state.source else []
-                bits.append(f"{species.weightkg:g} kg")
-                if state.assumptions:
-                    bits.append("; ".join(state.assumptions))
-                self._caption.value = " · ".join(bits)
-                self._caption.tooltip = self._caption.value
-                self._legality.visible = not species.is_legal
-                self.sprite.set_src(get_pokemon_sprite_url(species.canonical_id))
-                self.sprite.set_tooltip(species.name)
-                self.sprite.set_ring("mega" if species.is_mega else "type", species.types_lower[0] if species.types_lower else None)
-                self.editor.visible = True
-                self.editor.set_base_stats(species.stats)
-                self.editor.set_values(state.nature, state.points)
-                self.radar.set_stats(stats)
-                self._ability_on.selected = state.ability_on
-                self._ability_on.label = ft.Text("Active" if state.ability_on else "Activate")
-            options = self.store.ability_options(self.side)
-            self._ability.options = [ft.DropdownOption(key=a, text=a) for a in options]
-            self._ability.value = state.ability if state.ability in options else (options[0] if options else None)
-            # Only abilities the engine can switch on get the chip, and only Supreme Overlord
-            # reads fainted allies (a value already set stays visible so it can be cleared).
-            ability = self._ability.value if species is not None else None
-            self._ability_on.visible = ability in TOGGLE_ABILITIES or (species is not None and state.ability_on)
-            self._item_name.value = state.item or "Held item…"
-            self._item_name.color = Palette.ON_SURFACE if state.item else Palette.ON_SURFACE_VARIANT
-            self._item_clear.visible = bool(state.item)
-            max_hp = self.store.max_hp(self.side)
-            self._hp_slider.value = state.hp_pct
-            self._hp_abs.value = str(self.store.cur_hp(self.side)) if max_hp else ""
-            self._hp_label.value = f"/ {max_hp} ({state.hp_pct:.0f}%)" if max_hp else ""
-            for stat, control in self._stages.items():
-                control.set(state.boosts.get(stat, 0))
-            count = modifiers_count(state)
-            self.tab_bar.set_label("stages", f"Stages · {count}" if count else "Stages", modifiers_summary(state) or "Stat stages and status")
-            spent = sum(state.points.values())
-            self.tab_bar.set_label("build", f"Build · {state.nature.title()}" if species is not None else "Build", f"{spent} of 66 stat points")
-            self._fill.visible = species is not None and not any(state.moves)
-            for key, chip in self._status_chips.items():
-                set_toggle(chip, state.status == key)
-            self._allies.value = str(state.allies_fainted)
-            self._allies.visible = ability == "Supreme Overlord" or state.allies_fainted > 0
+                self._show_species(state, species, stats)
+            ability = self._show_ability(state, species)
+            self._show_item_and_hp(state)
+            self._show_conditions(state, species, ability)
             self._show_search(self._search_open)
             self._update_cards(state, redraw=False)
             self._refresh_build_bench()
         finally:
             self._syncing = False
         safe_update(self)
+
+    def _show_no_species(self, state) -> None:
+        self._name.value = "Pick a species"
+        self._types.controls = []
+        self._mega.visible = self._form.visible = self._speed.visible = self._legality.visible = self._ability_on.visible = False
+        self._caption.value = "" if state.species is None else f"Unknown species: {state.species}"
+        self.search.hint_text = "Search a Pokémon, or pick one from your team or the side panel…" if state.species is None else f"Unknown species: {state.species}"
+        self.sprite.set_src(None)
+        self.sprite.set_tooltip(None)
+        self.editor.visible = False
+        self.radar.set_stats(None)
+
+    def _show_species(self, state, species, stats) -> None:
+        """The species header, its form choices, sprite, spread and radar."""
+        self.search.hint_text = "Search a Pokémon…"
+        self._name.value = species.name
+        self._types.controls = [TypeChip(t, size="sm") for t in species.types_lower]
+        self._mega.visible = species.is_mega
+        form_choices = self.store.catalogs.form_choices_for(species.canonical_id)
+        if form_choices and self.store.mega_enabled:
+            self._form.visible = True
+            self._form.segments = [ft.Segment(value=cid, label=ft.Text(lbl)) for cid, lbl in form_choices]
+            self._form.selected = [species.canonical_id]
+        else:
+            self._form.visible = False
+            self._form.segments = [ft.Segment(value="base", label=ft.Text("Base"))]
+            self._form.selected = ["base"]
+        self._show_speed()
+        bits = [state.source] if state.source else []
+        bits.append(f"{species.weightkg:g} kg")
+        if state.assumptions:
+            bits.append("; ".join(state.assumptions))
+        self._caption.value = " · ".join(bits)
+        self._caption.tooltip = self._caption.value
+        self._legality.visible = not species.is_legal
+        self.sprite.set_src(get_pokemon_sprite_url(species.canonical_id))
+        self.sprite.set_tooltip(species.name)
+        self.sprite.set_ring("mega" if species.is_mega else "type", species.types_lower[0] if species.types_lower else None)
+        self.editor.visible = True
+        self.editor.set_base_stats(species.stats)
+        self.editor.set_values(state.nature, state.points)
+        self.radar.set_stats(stats)
+        self._ability_on.selected = state.ability_on
+        self._ability_on.label = ft.Text("Active" if state.ability_on else "Activate")
+
+    def _show_speed(self) -> None:
+        order = self.store.speed_order()
+        faster = order == self.side
+        self._speed.visible = True
+        self._speed.set(f"Spe {self.store.speed(self.side)}{' ▲' if faster else (' ▼' if order == self.other else '')}",
+                        "success" if faster else ("error" if order == self.other else "neutral"),
+                        tooltip="Moves first" if faster else ("Moves second" if order == self.other else "Speed tie"))
+
+    def _show_ability(self, state, species) -> str | None:
+        """The ability list and its on/off chip; returns the ability in effect."""
+        options = self.store.ability_options(self.side)
+        self._ability.options = [ft.DropdownOption(key=a, text=a) for a in options]
+        self._ability.value = state.ability if state.ability in options else (options[0] if options else None)
+        # Only abilities the engine can switch on get the chip, and only Supreme Overlord
+        # reads fainted allies (a value already set stays visible so it can be cleared).
+        ability = self._ability.value if species is not None else None
+        self._ability_on.visible = ability in TOGGLE_ABILITIES or (species is not None and state.ability_on)
+        return ability
+
+    def _show_item_and_hp(self, state) -> None:
+        self._item_name.value = state.item or "Held item…"
+        self._item_name.color = Palette.ON_SURFACE if state.item else Palette.ON_SURFACE_VARIANT
+        self._item_clear.visible = bool(state.item)
+        max_hp = self.store.max_hp(self.side)
+        self._hp_slider.value = state.hp_pct
+        self._hp_abs.value = str(self.store.cur_hp(self.side)) if max_hp else ""
+        self._hp_label.value = f"/ {max_hp} ({state.hp_pct:.0f}%)" if max_hp else ""
+
+    def _show_conditions(self, state, species, ability: str | None) -> None:
+        """Stages, status, fainted allies, and the tab labels that sum them up."""
+        for stat, control in self._stages.items():
+            control.set(state.boosts.get(stat, 0))
+        count = modifiers_count(state)
+        self.tab_bar.set_label("stages", f"Stages · {count}" if count else "Stages", modifiers_summary(state) or "Stat stages and status")
+        spent = sum(state.points.values())
+        self.tab_bar.set_label("build", f"Build · {state.nature.title()}" if species is not None else "Build", f"{spent} of 66 stat points")
+        self._fill.visible = species is not None and not any(state.moves)
+        for key, chip in self._status_chips.items():
+            set_toggle(chip, state.status == key)
+        self._allies.value = str(state.allies_fainted)
+        self._allies.visible = ability == "Supreme Overlord" or state.allies_fainted > 0
 
     def _update_cards(self, state, *, redraw: bool) -> None:
         results = self.store.results.left_vs_right if self.side == "left" else self.store.results.right_vs_left

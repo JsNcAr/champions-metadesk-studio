@@ -281,6 +281,39 @@ splitting the Calc views further.
   placements 14.5 → 3.0 s, with the same lineups; a card's details take 9 ms (median) to 0.2 s.
   A stored lineup key remains the option if all placements needs to be faster.
 
+- **Item 9 done** (#28): `ui/loading.py` (`Latest`, `SingleLoad`) replaces the hand-rolled load
+  flags.
+- **Item 10 done** (#31-#33). The Calc state, plan data and matchup calculation moved to `domain/`
+  and `services/`; what views share is in `ui/components/` and `ui/stores/`. No view imports
+  another, the inner layers import nothing outward, and both import cycles are gone.
+  Repositories in the UI are limited to stores, `ui/catalogs.py` and `ui/regulations.py`.
+  `tests/test_layering.py` enforces all of this.
+- **Item 11 done** (#30): `infrastructure/database/repositories/` is a package.
+- **Item 12 done** (#29): `_sync_victory_road` 103 → 7, `_sync_limitless` 46 → 6.
+- **Item 13 done** (#34-#36):
+
+| Function | Before | After |
+|---|---|---|
+| `validate` | 96 | 6 |
+| `action_hits` | 65 | 25 |
+| `SlotCard.update_from` | 60 | 4 |
+| `PokemonPanel.update_from` | 54 | 4 |
+| `parse_showdown_text` | 54 | 10 |
+| `run_side` | 50 | 20 |
+| `apply_box_import` | 48 | 10 |
+| team `summarize` | 43 | 18 |
+| `ScenarioCard._picker` | 42 | 10 |
+| `MoveCard._apply` | 42 | 4 |
+| `commit_team_import` | 41 | 12 |
+
+  Across `src/`, functions above cognitive complexity 30 went from 37 to 26.
+
+**Still above 30.** The damage engine (`domain/damage/`) was left alone on purpose: it follows
+the reference calculator it is checked against. In the app, the highest are `benchmarks`,
+`seed_from_file` and `fetch_standings` (41), `scenario_markdown` (40),
+`fetch_champions_tournaments` (39), `_backfill_member_natures` and `compute_sweep` (38) and
+`MoveButton.update_from` (37). Split them when they next need changing.
+
 **Delivery:** small changes with no schema or data change go straight to `main`. Items 6 and
 9-13 each get their own branch and pull request.
 

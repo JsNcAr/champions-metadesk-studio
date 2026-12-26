@@ -557,7 +557,8 @@ class MetaView(ft.Column):
     def _calc_vs(self, row: MetaTeamRow, index: int) -> None:
         """Send one roster member to the damage calculator as the defender (with the paste's set)."""
         from ....services.showdown_service import parse_showdown_text
-        from ..calc.state import CalcRequest, pokemon_from_parsed
+        from ....domain.calc_state import CalcRequest
+        from ....services.calc_builders import pokemon_from_parsed
 
         if index >= len(row.members):
             return
@@ -621,7 +622,7 @@ class MetaView(ft.Column):
 
     def _add_plan_top_team(self, team: TopTeam) -> None:
         from ..calc.rival_store import rivals_from_paste
-        from ..plans.model import PlanDraft
+        from ....domain.plans import PlanDraft
 
         def send(text: str) -> None:
             members, _skipped = rivals_from_paste(text, self.ctx.catalogs, source="Top teams")
@@ -636,7 +637,7 @@ class MetaView(ft.Column):
     def _add_plan(self, row: Any) -> None:
         """One tournament team (an Events row, or a team in a Top teams group) as a plan's opponent."""
         from ..calc.rival_store import rivals_from_meta_row
-        from ..plans.model import PlanDraft
+        from ....domain.plans import PlanDraft
 
         members = rivals_from_meta_row(row, self.ctx.catalogs)
         if not members:
@@ -704,7 +705,8 @@ class MetaView(ft.Column):
 
     def _calc_vs_top_member(self, team: TopTeam, index: int) -> None:
         from ....services.showdown_service import parse_showdown_text
-        from ..calc.state import CalcRequest, pokemon_from_parsed
+        from ....domain.calc_state import CalcRequest
+        from ....services.calc_builders import pokemon_from_parsed
 
         if index >= len(team.members):
             return

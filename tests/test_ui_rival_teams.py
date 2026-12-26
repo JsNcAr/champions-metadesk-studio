@@ -23,7 +23,7 @@ from pokemon_champions_planning_tool.ui.views.calc import CalcStore, CalcView, P
 from pokemon_champions_planning_tool.ui.views.calc.classes import CLASS_BG  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.dialogs.battle_preview import BattleDialog  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.dialogs.team_matrix import TeamMatrixDialog, summarise  # noqa: E402
-from pokemon_champions_planning_tool.ui.views.calc.state import RIVAL_FIELDS, RivalMember, classify  # noqa: E402
+from pokemon_champions_planning_tool.domain.calc_state import RIVAL_FIELDS, RivalMember, classify  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.calc.view import PREF_RIGHT_MODE  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.meta.row import TeamRow  # noqa: E402
 from pokemon_champions_planning_tool.ui.views.meta.view import MetaView  # noqa: E402

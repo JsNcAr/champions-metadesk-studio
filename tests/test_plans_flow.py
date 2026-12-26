@@ -3,7 +3,7 @@ replacement, one Mega per battle), what no longer fits, the editing helpers and 
 
 import unittest
 
-from pokemon_champions_planning_tool.ui.views.calc.state import PokemonState, RivalMember
+from pokemon_champions_planning_tool.domain.calc_state import PokemonState, RivalMember
 from pokemon_champions_planning_tool.ui.views.plans.flow import (
     Action,
     Names,
@@ -26,7 +26,7 @@ from pokemon_champions_planning_tool.ui.views.plans.flow import (
     set_turn,
     validate,
 )
-from pokemon_champions_planning_tool.ui.views.plans.model import MemberRef, Plan
+from pokemon_champions_planning_tool.domain.plans import MemberRef, Plan
 
 GARD, KLEAVOR, GAMBIT, GROSS, EXTRA = (MemberRef(b, s) for b, s in (
     ("g", "gardevoir"), ("k", "kleavor"), ("a", "kingambit"), ("m", "metagross"), ("x", "incineroar")))

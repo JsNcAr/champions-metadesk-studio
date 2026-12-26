@@ -18,7 +18,7 @@ import flet as ft
 from ...components import StatusChip
 from ...tasks import is_mounted
 from ...theme import Accent, IconSize, Palette, Radius, Space, alpha
-from ..calc.state import PokemonState
+from ....domain.calc_state import PokemonState
 from .components import species_sprite
 from .flow import (
     MAX_BRANCH_TURNS,
@@ -49,7 +49,7 @@ from .flow import (
     validate,
 )
 from .flow_calc import Hit, HitKey, form_for, hit_text
-from .model import MAX_PICKS, MemberRef, Plan
+from ....domain.plans import MAX_PICKS, MemberRef, Plan
 
 _RATING_TONES = {"favourable": "success", "even": "info", "unfavourable": "error", "": "neutral"}
 

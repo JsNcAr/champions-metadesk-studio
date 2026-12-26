@@ -13,7 +13,7 @@ from ....theme import Palette, Radius, Space
 from ....tasks import safe_update
 from ..classes import CLASS_BG, CLASS_BORDER, CLASS_HELP
 from ..hit import hit_text, speed_line
-from ..state import SWEEP_CLASSES, PokemonState, TeamRating
+from .....domain.calc_state import SWEEP_CLASSES, PokemonState, TeamRating
 
 CELL_W = 76
 CELL_H = 46

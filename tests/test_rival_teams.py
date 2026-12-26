@@ -18,7 +18,7 @@ from pokemon_champions_planning_tool.ui.views.calc.rival_store import (
     rivals_from_meta_row,
     rivals_from_paste,
 )
-from pokemon_champions_planning_tool.ui.views.calc.state import RIVAL_FIELDS, PokemonState, RivalMember
+from pokemon_champions_planning_tool.domain.calc_state import RIVAL_FIELDS, PokemonState, RivalMember
 from test_ui_calc import catalogs
 
 PASTE = """Kingambit @ Life Orb

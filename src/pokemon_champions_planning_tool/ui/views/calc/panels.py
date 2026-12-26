@@ -27,7 +27,7 @@ from .chips import set_toggle, toggle_chip
 from .field_bar import SideConditionsRow
 from .move_card import MoveCard
 from .radar import RadarChart
-from .state import BOOST_STATS, STATUSES, TOGGLE_ABILITIES
+from ....domain.calc_state import BOOST_STATS, STATUSES, TOGGLE_ABILITIES
 from .store import CalcStore, best_of, move_effect
 from .summary import BestHit
 

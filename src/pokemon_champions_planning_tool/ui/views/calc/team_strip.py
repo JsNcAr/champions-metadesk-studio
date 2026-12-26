@@ -22,7 +22,8 @@ from .classes import CLASS_BG, CLASS_BORDER
 from .hit import rating_legend, rating_tooltip
 from .rival_store import RivalStore
 from .rivals_panel import assumed_note
-from .state import PokemonState, RivalTeam, TeamRating, pokemon_from_slot
+from ....domain.calc_state import PokemonState, RivalTeam, TeamRating
+from ....services.calc_builders import pokemon_from_slot
 from .store import CalcStore
 
 AVATAR = 32

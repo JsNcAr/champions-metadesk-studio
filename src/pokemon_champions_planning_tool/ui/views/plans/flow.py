@@ -21,7 +21,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from .model import MAX_PICKS, MemberRef, Plan
+from ....domain.plans import MAX_PICKS, MemberRef, Plan
 
 RATINGS: tuple[tuple[str, str], ...] = (("favourable", "Favourable"), ("even", "Even"), ("unfavourable", "Unfavourable"))
 RATING_LABELS = dict(RATINGS)

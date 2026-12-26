@@ -10,7 +10,7 @@ from ....domain.pokemon_identity import get_pokemon_sprite_url
 from ...components import Sprite, StatusChip
 from ...tasks import is_mounted
 from ...theme import Accent, IconSize, Motion, Palette, Radius, Space, alpha
-from .model import DIFFICULTIES, Plan
+from ....domain.plans import DIFFICULTIES, Plan
 
 # Not rated, Very easy … Very hard
 _DIFFICULTY_TONES = ("neutral", "success", "success", "info", "warning", "error")

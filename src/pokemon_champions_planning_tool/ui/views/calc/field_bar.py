@@ -14,7 +14,7 @@ import flet as ft
 
 from ...theme import TERRAIN_COLORS, WEATHER_COLORS, Palette, Radius, Space, alpha
 from ...tasks import safe_update
-from .state import DOUBLES_ONLY, SIDE_CONDITION_LABELS, TERRAINS, WEATHERS
+from ....domain.calc_state import DOUBLES_ONLY, SIDE_CONDITION_LABELS, TERRAINS, WEATHERS
 from .store import ABILITY_FIELD_EFFECTS, CalcStore
 
 CLEAR_TOOLTIP = "Reset weather, terrain, rooms, speed control, side conditions, stat stages, statuses and activated abilities"

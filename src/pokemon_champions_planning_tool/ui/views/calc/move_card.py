@@ -18,7 +18,7 @@ from ...theme import IconSize, Palette, Radius, Space, alpha, type_color
 from ...tasks import safe_update
 from . import bench_view
 from .benchmarks import Benchmarks
-from .state import MoveResult
+from ....domain.calc_state import MoveResult
 
 TARGETS_TIP = {
     2: "Spread move: hits both foes, ×0.75 damage each. Click for a single target (one foe fainted or protected).",

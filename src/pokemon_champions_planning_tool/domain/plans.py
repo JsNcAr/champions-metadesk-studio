@@ -12,7 +12,7 @@ from dataclasses import field as dc_field
 from datetime import datetime
 from typing import Any
 
-from ..calc.state import CalcState, FieldState, RivalMember
+from .calc_state import CalcState, FieldState, RivalMember
 
 # Index 0 is "not rated"; 1..5 read like a team report's difficulty line.
 DIFFICULTIES: tuple[str, ...] = ("Not rated", "Very easy", "Easy", "Medium", "Hard", "Very hard")

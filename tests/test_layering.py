@@ -37,34 +37,18 @@ def _view(module: str) -> str | None:
 
 
 CROSS_VIEW: set[tuple[str, str]] = {
-    ("ui.views.box.view", "ui.views.calc.state"),
-    ("ui.views.calc.view", "ui.views.plans.model"),
     ("ui.views.calc.view", "ui.views.team.dialogs.item_picker"),
     ("ui.views.calc.view", "ui.views.team.dialogs.move_picker"),
     ("ui.views.meta.view", "ui.views.calc.rival_store"),
-    ("ui.views.meta.view", "ui.views.calc.state"),
-    ("ui.views.meta.view", "ui.views.plans.model"),
     ("ui.views.meta.view", "ui.views.settings.store"),
-    ("ui.views.plans.dialogs", "ui.views.calc.state"),
-    ("ui.views.plans.editor", "ui.views.calc.state"),
-    ("ui.views.plans.flow_calc", "ui.views.calc.state"),
     ("ui.views.plans.flow_calc", "ui.views.calc.store"),
-    ("ui.views.plans.flow_view", "ui.views.calc.state"),
-    ("ui.views.plans.grid", "ui.views.calc.state"),
     ("ui.views.plans.grid", "ui.views.calc.store"),
     ("ui.views.plans.grid_view", "ui.views.calc.classes"),
     ("ui.views.plans.grid_view", "ui.views.calc.dialogs.team_matrix"),
     ("ui.views.plans.grid_view", "ui.views.calc.hit"),
-    ("ui.views.plans.grid_view", "ui.views.calc.state"),
-    ("ui.views.plans.model", "ui.views.calc.state"),
     ("ui.views.plans.pins", "ui.views.calc.hit"),
-    ("ui.views.plans.pins", "ui.views.calc.state"),
     ("ui.views.plans.pins", "ui.views.calc.store"),
-    ("ui.views.plans.report", "ui.views.calc.state"),
-    ("ui.views.plans.store", "ui.views.calc.state"),
     ("ui.views.plans.view", "ui.views.calc.rival_store"),
-    ("ui.views.plans.view", "ui.views.calc.state"),
-    ("ui.views.team.view", "ui.views.calc.state"),
 }
 # The database migrations and the seed loader parse Showdown pastes.
 INNER_LAYERS: set[tuple[str, str]] = {

@@ -12,7 +12,7 @@ from __future__ import annotations
 import flet as ft
 
 from ...theme import Palette, Radius, alpha
-from .state import MoveResult
+from ....domain.calc_state import MoveResult
 
 GAUGE_WIDTH = 40
 GAUGE_HEIGHT = 6

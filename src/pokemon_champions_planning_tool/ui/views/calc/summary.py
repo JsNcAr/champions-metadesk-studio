@@ -11,7 +11,7 @@ import flet as ft
 from ...tasks import safe_update
 from ...theme import Palette, Radius, Space
 from .move_card import damage_colour
-from .state import MoveResult
+from ....domain.calc_state import MoveResult
 from .store import CalcStore, best_of
 
 

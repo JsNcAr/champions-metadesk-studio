@@ -1,6 +1,6 @@
 # Documentation Index
 
-This folder contains the architecture, requirements, data model, and planning documents for the Pokemon Champions Planning Tool. The root [README.md](../README.md) is the main project documentation covering application setup, key features, interface options, and build instructions.
+This folder contains the architecture, requirements, data model, and planning documents for Champions MetaDesk Studio. The root [README.md](../README.md) is the main project documentation covering application setup, key features, interface options, and build instructions.
 
 ## How The Docs Fit Together
 
@@ -12,13 +12,13 @@ This folder contains the architecture, requirements, data model, and planning do
 - [Data Model](data-model.md) outlines the core entities.
 - [Integration Notes](integrations.md) covers PokéAPI, SQLite, and export concerns.
 - [Testing Strategy](testing-strategy.md) describes the validation approach.
-- [Packaging and Building Executables](building.md) covers native PyInstaller builds and Docker/Wine cross-compilation.
+- [Packaging and Building Executables](building.md) covers the `flet build` release path and the older `flet pack` and Docker routes.
 - [Releasing](releasing.md) is the step-by-step for publishing a version and writing its release notes.
 - [Design references](design/README.md) credits the external design the Calc view's layout drew on.
 
 ## Current Implementation Status
 
-The application is a modern Flet desktop GUI (with browser and CLI fallback modes) backed by SQLite via SQLModel: a filterable Box roster, a six-slot team builder with items, spreads, moves and Showdown import/export, a tournament Meta explorer fed by Limitless and Victory Road, a Champions damage calculator, and a Settings page for data syncs. Phases 0–12 of the [roadmap](roadmap.md) (including native and Windows Docker cross-compilation builds) are complete. `architecture.md` describes the current `ui/` package and backend layers.
+The application is a Flet desktop GUI (with browser and CLI fallback modes) backed by SQLite via SQLModel, with six sections: Box, Teams, Meta, Calc, Plans and Settings. Phases 0–18 of the [roadmap](roadmap.md) are complete. `architecture.md` describes the current `ui/` package and backend layers.
 
 ## Recommended Reading Order
 

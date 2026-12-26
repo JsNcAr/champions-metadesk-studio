@@ -11,6 +11,7 @@ The application is structured into a clean **3-Layer Architecture** (UI, Service
                   |  - Team Builder View             |
                   |  - Tournament Explorer View      |
                   |  - Damage Calculator View        |
+                  |  - Matchup Plans View            |
                   |  - Settings View                 |
                   +-----------------+-----------------+
                                     |
@@ -42,7 +43,7 @@ The application is structured into a clean **3-Layer Architecture** (UI, Service
 
 ### 1. UI Layer (`src/pokemon_champions_planning_tool/ui/`)
 - Built using **Flet (`>=0.85.3,<0.86.0`)** running on `ft.run()`, Material 3, dark theme.
-- Layout: a `NavigationRail` shell hosting five views, each owning its page header:
+- Layout: a `NavigationRail` shell hosting six views, each owning its page header:
   1. **Box**: add-by-name with suggestions, one-row toolbar (filter, type/BST/stat drawer,
      favourites, mega-capable, planned, tags, sort, cards/table), cached cards or a sortable
      table, multi-select bulk bar, detail panel with forms, stats, abilities, defensive type

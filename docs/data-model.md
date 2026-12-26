@@ -1,6 +1,6 @@
 # Data Model
 
-This document outlines the core domain entities and SQLModel database persistence records implemented in the Pokemon Champions Planning Tool.
+This document outlines the core domain entities and SQLModel database persistence records implemented in Champions MetaDesk Studio.
 
 ## Core Domain Entities (Pydantic / Dataclasses)
 
@@ -84,6 +84,7 @@ Represents a user-created squad or team.
 - `team_id: UUID` — Unique identifier.
 - `name: str` — Team name.
 - `description: str` — Detailed team notes.
+- `format_id: str | None` — The team's format; `None` follows the default.
 - `members: list[TeamMember]` — List of slot assignments.
 - `created_at: datetime`
 - `updated_at: datetime`
@@ -163,6 +164,13 @@ Database models in `src/pokemon_champions_planning_tool/infrastructure/database/
 - `evs`, `ivs` (JSON) — legacy mainline spread columns. The initialisation backfill converts an EV dict into `points` with `(EV + 4) // 8` (which keeps every level-50 stat), then clears the legacy columns.
 - *Constraints*: Table-level Unique Constraint `uq_team_slot` on `(team_id, slot_position)` to guarantee one member per slot.
 
+### `ChampionsSpeciesRecord` (Table: `champions_species`)
+- The Champions Pokédex list: `entry_number: int` (Primary Key), `species_name: str` (unique), `display_name: str`, `created_at`
+
+### `MegaEvolutionRecord` (Table: `mega_evolutions`)
+- `canonical_id: str` (Primary Key), `species_name: str` (Indexed), `display_name`, `form_name`, `types` (JSON), `sprite_url`, the six base stats, `ability: str`, `created_at`
+- `MegaCheckedSpeciesRecord` (`mega_checked_species`): species already checked for Megas, so they are not looked up again
+
 ### `SpeciesRecord` (Table: `species_catalog`)
 - `showdown_id: str` (Primary Key) — "charizardmegay"; `canonical_id: str` (Indexed) — "charizard-mega-y"; `name: str` — "Charizard-Mega-Y"
 - `dex_number: int`, `base_species_id: str`, `forme: str | None`, `types: list[str]` (JSON, capitalised)
@@ -181,6 +189,7 @@ Database models in `src/pokemon_champions_planning_tool/infrastructure/database/
 - `source_url: str | None`
 - `standings_synced: bool` (Indexed; False = standings still to be fetched, the sync backlog)
 - `event_tier: str` (Indexed; `worlds` / `international` / `regional` / `special` / `community`)
+- `battle_format: str` (`"doubles"` default, or `"singles"`)
 - `created_at`, `updated_at: datetime`
 
 ### `TournamentTeamRecord` (Table: `tournament_teams`)
@@ -201,6 +210,7 @@ Database models in `src/pokemon_champions_planning_tool/infrastructure/database/
 - `canonical_id: str` (Indexed), `species_name: str` (Indexed)
 - `moves: list[str]` (JSON array; aggregated per species for the move picker's usage ranking)
 - `base_canonical_id: str` (Indexed; Mega-stripped species id, e.g. `charizard` for `charizard-mega-y`, used to match rosters against the box)
+- `nature`, `item`, `ability: str | None` (Indexed; from the paste)
 
 ### `MoveRecord` (Table: `moves`)
 - `move_id: str` (Primary Key; Showdown id such as `"fakeout"`)

@@ -219,8 +219,8 @@ fallback is only as good as the subjects, so write summaries a user could unders
 
 ## The app icon
 
-The builds take their icon from `packaging/icons/` (`app.ico` for Windows and Linux, `app.icns` for macOS).
-Both are packed from the PNGs in `assets/brand/png/` by `python scripts/build_icons.py`, which also refreshes the
+The `flet build` apps take their icons from `src/assets/`; the older PyInstaller spec uses `packaging/icons/`.
+All are written from the PNGs in `assets/brand/png/` by `python scripts/build_icons.py`, which also refreshes the
 icons the app ships in `src/pokemon_champions_planning_tool/data/brand/`. After changing the logo, re-render
 those PNGs from `assets/brand/tile.svg` (16–48 px from `tile-small.svg`) and run the script.
 

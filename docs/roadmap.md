@@ -131,7 +131,32 @@ Measured on a year-scale synthetic database (1,200 tournaments, 66,000 teams, a
   whose team lists Victory Road posts late are retried for 45 days instead of closed
   after 14 (see [integrations.md](integrations.md)).
 
+## Phase 13: Releases & Open Source [COMPLETED — v0.2.x]
+- **Tagged releases**: `scripts/release.py` and a GitHub Actions workflow that tests, builds Windows, macOS and Linux, and publishes one release with the changelog section as its notes.
+- **Open source**: MIT license, `NOTICE.md` and a fan-tool disclaimer.
+
+## Phase 14: Calc Against Real Opponents [COMPLETED — v0.3.0 to v0.5.0]
+- Your team rated against the Defender.
+- **Rival teams**: saved presets, team preview for the current battle and a Team vs team grid.
+- **Versus-screen layout**, stat-point benchmarks (to KO / to survive) and single-target spread moves.
+
+## Phase 15: Formats & Teams Rework [COMPLETED — v0.4.1]
+- **Formats**: each team is built for one, which decides the mechanics shown; custom formats in Settings.
+- **Teams view**: compact slot cards with an editor pane, a team library and analysis tabs including Roles.
+
+## Phase 16: Top Teams [COMPLETED — v0.6.0]
+- **Meta › Top teams**: lineups ranked by usage share, with best finish, top-cut rate, a 30-day trend and each slot's most common set.
+
+## Phase 17: Matchup Plans [COMPLETED — v0.7.0]
+- **Plans view**: per-team matchup plans with leads, game plan, threat notes, a matchup grid, pinned calcs, turn-by-turn battle flows and Markdown export.
+
+## Phase 18: Regulation M-D & Desktop Distribution [COMPLETED — v0.8.0]
+- **Regulation M-D** data and mechanics, now the default.
+- **Native `flet build` apps** with the app's own name, icon and identity; per-user data folder and log file.
+- **Backup & restore** and a new-version notice.
+
 ## Remaining Backlog
+- **Code signing** — the release workflow is ready; it needs the signing credentials ([releasing.md](releasing.md#signing)).
 - **RK9 team lists for official events** — *pending.* Official events currently appear in
   Meta only once Victory Road posts its results table, days after the event; RK9 has every
   team list right away. Fall back to RK9 when Victory Road has none. Details and open

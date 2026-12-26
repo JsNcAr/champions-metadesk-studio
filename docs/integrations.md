@@ -84,6 +84,7 @@ Victory Road (`victoryroad.pro`) publishes official Premier Event team sheets an
 
 ## Showdown & Poképaste Integration
 
+- **VRPaste**: Victory Road also links team sheets on `vrpastes.com`; they are read through its backend (`VRPASTE_BACKEND_URL`).
 - **Text Export / Import**: Parses standard Pokémon Showdown importable text format into live team slot configurations (species, item, ability, stat points, moves). Showdown's Champions format carries stat points on the `EVs:` line; a mainline 252-style spread is converted with `points_from_evs` and flagged, and `IVs:`/`Level:` lines are ignored with a warning since both are fixed in Champions.
 - **Direct Poképaste Publishing**: Posts team text to `https://pokepast.es/create` and returns shareable Poképaste URLs.
 - **Showdown Sprite CDN**: High-reliability sprite URL generator (`get_pokemon_sprite_url`) fetching gen5 sprites from `play.pokemonshowdown.com/sprites/gen5/` with 100% form coverage for regional variants (Hisuian Arcanine, Hisuian Samurott), special forms (Floette Eternal, Calyrex forms, Ogerpon masks), and Mega evolutions.
@@ -109,14 +110,22 @@ Stored in `moves` (with a `mechanics` JSON column: flags, secondaries, recoil, d
 
 CSV remains a useful export format for spreadsheet tools.
 - Written on demand from the Box toolbar's Export button (no longer on every write).
-- Stable column order containing canonical identity, display name, base stats, types, and favorite status.
+- The box file (`pokemon_team_stats.csv`) has Pokémon, Form, Ability, the six base stats and Total.
+- The Export dialog's CSV text has Pokémon, Form, Tags, Notes, Favorite, Planned, the six base stats and Total.
+
+---
+
+## GitHub releases (update check)
+
+At most once a day the app reads `api.github.com/repos/JsNcAr/champions-metadesk-studio/releases/latest`
+to say when a newer version is out. Settings › About turns it off. It never downloads anything.
 
 ---
 
 ## How the app identifies itself
 
-Every HTTP request (Limitless, Victory Road, Pokepast, VRPaste, Pokémon Showdown, PokéAPI and
-the sprite downloads) sends `User-Agent: ChampionsMetaDeskStudio/<version> (+https://github.com/JsNcAr/champions-metadesk-studio)`
+Every HTTP request (Limitless, Victory Road, Pokepast, VRPaste, Pokémon Showdown, PokéAPI,
+GitHub and the sprite downloads) sends `User-Agent: ChampionsMetaDeskStudio/<version> (+https://github.com/JsNcAr/champions-metadesk-studio)`
 from `config.USER_AGENT`, so site owners can see what is calling them and how to reach the
 author. `tests/test_http_identity.py` checks each client sends it and that no source file
 carries a browser User-Agent.

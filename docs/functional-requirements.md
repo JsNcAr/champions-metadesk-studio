@@ -91,6 +91,31 @@
 - The last calculation must be remembered between launches.
 - The engine must be verified against the Smogon damage calculator's Champions module.
 
+### FR-16 Rank tournament lineups
+- The user must be able to see tournament teams grouped by lineup (same six species and Mega Evolutions), ranked by usage share, with best finish, top-cut rate, trend and each slot's most common set.
+
+### FR-17 Keep rival teams
+- The user must be able to save opposing teams (from Meta, their own teams, a paste or a Poképaste link) and enter the team being faced at team preview.
+- The calculator must compare the user's team against a rival, every pairing at once.
+
+## Matchup Planning
+
+### FR-18 Plan matchups per team
+- The user must be able to keep plans for each team against opposing teams: difficulty, lead and back, game plan, threat notes, a matchup grid under a chosen field, and pinned calcs that recompute when sets change.
+- A plan must hold a turn-by-turn battle flow per opposing lead, with branches for when it goes wrong.
+- Plans must be copyable as Markdown.
+
+## Formats and Data Safety
+
+### FR-19 Build for a format
+- Each team must follow a format that decides the mechanics shown (Mega Evolution, Terastallization) and its team rules; the user can define custom formats.
+
+### FR-20 Back up and restore
+- The user must be able to save all local data to one file and restore it, without losing the data being replaced.
+
+### FR-21 Announce new versions
+- The application must say when a newer release exists, without downloading it, and let the user turn the check off.
+
 ## Quality and Usability Requirements
 
 ### QR-1 Fast lookup workflow

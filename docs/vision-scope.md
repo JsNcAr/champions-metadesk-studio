@@ -23,8 +23,10 @@ The tool should make it easy to add a Pokemon by name, review its stats and typi
 - Pokémon Champions damage calculator (roll-by-roll calculations, field conditions, status-move effects, and opponent sweep classification).
 - Sorting, filtering, and advanced stat visualization.
 - CSV export (full and filtered).
+- Rival teams and per-team matchup plans.
+- Backup and restore of local data.
 - Damage multiplier breakdowns by attacking type and defensive typing.
-- Portable standalone executable packaging (native host PyInstaller builds and Docker + Wine Windows cross-compilation).
+- Portable standalone executable packaging (native `flet build` apps for Windows, macOS and Linux).
 
 ## Out of Scope for the First Release
 
@@ -36,7 +38,7 @@ The tool should make it easy to add a Pokemon by name, review its stats and typi
 
 ## Current State
 
-The codebase is a layered Python application (domain, services, infrastructure, Flet UI) with a local SQLite database via SQLModel. The GUI provides five full sections: Box roster, Team builder, Tournament Meta explorer, Champions damage calculator, and Settings. Data synchronizations from PokéAPI, Pokémon Showdown, Limitless VGC, and Victory Road feed the local catalogues. Standalone executable packaging is supported natively and via a Docker-based Windows cross-compilation pipeline. See the roadmap for details.
+The codebase is a layered Python application (domain, services, infrastructure, Flet UI) with a local SQLite database via SQLModel. The GUI provides six sections: Box roster, Team builder, Tournament Meta explorer, Champions damage calculator, matchup Plans, and Settings. Data synchronizations from PokéAPI, Pokémon Showdown, Limitless VGC, and Victory Road feed the local catalogues. Releases ship native Windows, macOS and Linux apps built with `flet build`. See the roadmap for details.
 
 ## Suggested Product Direction
 

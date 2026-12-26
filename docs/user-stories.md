@@ -28,6 +28,7 @@
 - As a user, I want to browse official (Worlds, Internationals, Regionals) and community VGC tournament standings and team sheets.
 - As a user, I want to filter tournament teams by how many members are missing from my box (0, 1, 2, or 3 missing) to find rosters I can build immediately.
 - As a user, I want to import winning tournament rosters directly into my active team builder with one click.
+- As a user, I want to see which lineups are used most and how they finish.
 - As a user, I want to view teammate co-occurrence synergy percentages to identify proven partner combinations from real tournament data.
 
 ## Damage Calculator
@@ -39,8 +40,18 @@
 - As a user, I want to preview move damage directly inside the move picker and sort candidate moves by damage.
 - As a user, I want to send team members, box entries, and tournament roster entries into the calculator with one click.
 
+- As a user, I want to save rival teams and enter the team I am facing at team preview, so that I can compare every pairing.
+- As a user, I want to know how many stat points a KO or a survival takes.
+
+## Matchup Plans
+
+- As a user, I want a plan for each of my teams against common meta teams, with leads, a game plan and notes on their threats.
+- As a user, I want pinned calcs and a matchup grid that stay up to date when my sets change.
+- As a user, I want to write what I do turn by turn for each lead they might show, and copy it as Markdown.
+
 ## Settings, Sync & Packaging
 
 - As a user, I want to view and trigger background synchronizations for PokéAPI, Showdown catalogues, Limitless VGC, and Victory Road.
 - As a user, I want to run the tool as a native desktop app, a web browser GUI, or an interactive terminal shell.
-- As a user, I want to package standalone executables natively or cross-compile portable Windows `.exe` binaries from Linux.
+- As a user, I want to download a native app for Windows, macOS or Linux.
+- As a user, I want to back up and restore my data, and hear about new versions.

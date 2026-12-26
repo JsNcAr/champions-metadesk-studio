@@ -12,7 +12,7 @@ from sqlmodel import Session, SQLModel, create_engine
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _ui_stubs import StubPage, serialise  # noqa: E402
+from _ui_stubs import StubPage, check_layout, serialise  # noqa: E402
 from test_meta_top_teams import CATALOGS, CORE  # noqa: E402
 
 from pokemon_champions_planning_tool.infrastructure.database.models import (  # noqa: E402
@@ -45,6 +45,12 @@ def _seed(sf, *, teams: int = 3, tyranitar_item: str = "Choice Scarf", tid: str 
             for m in members:
                 s.add(m)
             s.commit()
+
+
+def _loaded(card: TopTeamCard):
+    """The card's lineup with its teams and spread (loaded inline in these tests)."""
+    card.with_team(lambda _team: None)
+    return card.team
 
 
 class _Base(unittest.TestCase):
@@ -182,7 +188,7 @@ class TestRankedList(_Base):
 
     def test_preview_shows_one_players_own_set_not_the_consensus(self):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
-        entry = card.team.teams[0]
+        entry = _loaded(card).teams[0]
         card._actions.preview_entry(entry)
         self.assertEqual(len(self.page.dialogs), 1)
         dialog = self.page.dialogs[-1]
@@ -195,7 +201,7 @@ class TestRankedList(_Base):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
         got = []
         self.ctx.bus.on(events.IMPORT_REQUESTED, got.append)
-        card._actions.import_team(card.team)
+        card._actions.import_team(_loaded(card))
         self.assertEqual(len(got), 1)
         text, title = got[0]
         self.assertIn("Tyranitar @ Choice Scarf", text)
@@ -205,7 +211,7 @@ class TestRankedList(_Base):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
         got = []
         self.ctx.bus.on(events.IMPORT_REQUESTED, got.append)
-        entry = card.team.teams[0]
+        entry = _loaded(card).teams[0]
         card._actions.import_entry(entry)
         self.assertEqual(len(got), 1)
         text, title = got[0]
@@ -214,7 +220,7 @@ class TestRankedList(_Base):
 
     def test_save_the_most_common_set_as_a_rival_preset(self):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
-        card._actions.save_rival_team(card.team)
+        card._actions.save_rival_team(_loaded(card))
         rivals = RivalStore(self.sf)
         rivals.load()
         self.assertTrue(any(t.source == "Meta · Top teams" for t in rivals.teams))
@@ -223,7 +229,7 @@ class TestRankedList(_Base):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
         got = []
         self.ctx.bus.on(events.CALC_REQUESTED, got.append)
-        card._actions.calc_vs_member(card.team, 0)
+        card._actions.calc_vs_member(_loaded(card), 0)
         self.assertEqual(len(got), 1)
         self.assertIsNotNone(got[0].defender)
 
@@ -231,7 +237,7 @@ class TestRankedList(_Base):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
         copied = []
         self.ctx.copy_to_clipboard = copied.append   # a real Clipboard needs a live page; stub it here
-        card._actions.copy_team(card.team)
+        card._actions.copy_team(_loaded(card))
         self.assertIn("Tyranitar", copied[0])
         snack = self.page.dialogs[-1]
         self.assertEqual(snack.content.controls[1].value, "Copied")
@@ -240,7 +246,7 @@ class TestRankedList(_Base):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
         got = []
         self.ctx.bus.on(events.PLAN_ADD_REQUESTED, got.append)
-        card._actions.add_plan_team(card.team)
+        card._actions.add_plan_team(_loaded(card))
         draft = got[0]
         self.assertEqual(draft.name, "Tyranitar + Incineroar")
         self.assertEqual(draft.members[0].pokemon.item, "Choice Scarf")
@@ -250,12 +256,65 @@ class TestRankedList(_Base):
         card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
         got = []
         self.ctx.bus.on(events.PLAN_ADD_REQUESTED, got.append)
-        entry = card.team.teams[0]
+        entry = _loaded(card).teams[0]
         card._actions.add_plan_entry(entry)
         draft = got[0]
         self.assertEqual(draft.name, f"Tyranitar + Incineroar ({entry.player_name})")
         self.assertEqual(draft.source, f"Meta · {entry.player_name} · {entry.tournament_name}")
         self.assertEqual(draft.members[0].pokemon.species, "tyranitar")
+
+
+class TestDetailsOnDemand(_Base):
+    def setUp(self):
+        super().setUp()
+        _seed(self.sf, teams=3)
+        self.view._set_tab("top_teams")
+        self.view.ensure_loaded()
+        self.card = next(c for c in self.view.top_teams_panel._list.controls if isinstance(c, TopTeamCard))
+
+    def test_the_list_is_ranked_without_loading_any_lineup(self):
+        self.assertEqual((self.card.team.count, self.card.team.teams), (3, ()))
+        self.assertEqual(self.card.team.best.player_name, "player-1")
+
+    def test_a_header_button_works_before_the_card_is_expanded(self):
+        got = []
+        self.ctx.bus.on(events.IMPORT_REQUESTED, got.append)
+        header_row = self.card._header.content
+        button = next(c for c in header_row.controls if getattr(c, "tooltip", None) == "Import the most common set")
+        button.on_click(None)
+        self.assertIn("Tyranitar @ Choice Scarf", got[0][0])
+
+    def test_clicks_while_loading_share_one_load(self):
+        jobs = []
+        self.ctx.run_in_background = lambda work, on_done=None, **kw: jobs.append((work, on_done))
+        self.card.toggle()
+        got = []
+        self.card.with_team(got.append)
+        self.assertEqual(len(jobs), 1)
+        work, on_done = jobs[0]
+        on_done(work())
+        self.assertEqual(len(got), 1)
+        self.assertIsNotNone(self.card._body)
+        self.assertIn(self.card._body, self.card._column.controls)
+
+
+    def test_a_failed_load_closes_the_card_so_it_can_be_retried(self):
+        jobs = []
+        self.ctx.run_in_background = lambda work, on_done=None, on_error=None, **kw: jobs.append(on_error)
+        self.card.toggle()
+        jobs[0](RuntimeError("database is locked"))
+        self.assertFalse(self.card._expanded)
+        self.card.toggle()
+        self.assertEqual(len(jobs), 2)
+
+    def test_the_loading_card_and_the_loaded_card_lay_out(self):
+        jobs = []
+        self.ctx.run_in_background = lambda work, on_done=None, **kw: jobs.append((work, on_done))
+        self.card.toggle()
+        check_layout(self.card)
+        work, on_done = jobs[0]
+        on_done(work())
+        check_layout(self.card)
 
 
 class TestEmptyState(_Base):

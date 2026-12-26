@@ -20,6 +20,8 @@ for the headings and style.
 
 ### Performance
 
+- Meta's Top teams loads in about a quarter of the time: each lineup's teams and item spread
+  are now loaded when you open its card or use one of its buttons.
 - **Tournament sets are ready about twice as fast** on a large tournament database, and are now
   worked out during the sync instead of when you first open a slot or the calculator.
 

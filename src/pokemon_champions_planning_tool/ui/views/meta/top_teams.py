@@ -12,8 +12,8 @@ its held item is that species' stone, so the "member key" that decides sameness 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -25,6 +25,7 @@ MIN_TEAMS_DEFAULT = 2
 TOP_CUT_PLACEMENT = 8            # "Top 8", the app's own shorthand for a strong finish (store.py PLACEMENT_OPTIONS)
 TREND_WINDOW_DAYS = 30
 TREND_MIN_SAMPLE = 20            # teams needed in each trend window for the swing to mean anything
+_SLOT, _FIELD = "\x1e", "\x1f"    # separators inside a packed roster
 
 
 def member_key(canonical_id: str, item: str | None, catalogs: Any) -> str:
@@ -114,8 +115,10 @@ class TopTeam:
     best: BestFinish
     top_cut: float                    # share of this group's teams that placed top TOP_CUT_PLACEMENT
     trend: float | None               # percentage-point change, last 30 days vs the 30 before; None: too few teams
-    teams: tuple[TopTeamEntry, ...]   # best placement first
-    spread: dict[str, MemberSpread]   # member_key -> its item/ability/nature spread
+    team_ids: tuple[Any, ...]         # best placement first
+    # Filled by ``with_details``, for one lineup at a time: they need every team's full roster.
+    teams: tuple[TopTeamEntry, ...] = ()           # best placement first
+    spread: dict[str, MemberSpread] = field(default_factory=dict)   # member_key -> its item/ability/nature spread
 
 
 @dataclass(frozen=True)
@@ -166,53 +169,90 @@ def _spread(teams: Sequence[TopTeamEntry]) -> dict[str, MemberSpread]:
     return out
 
 
-def group_teams(rows: Sequence[TopTeamMemberRow], catalogs: Any, *, min_teams: int = MIN_TEAMS_DEFAULT) -> TopTeamsResult:
-    """Group the roster rows for one set of Meta filters into lineups.
+def group_lineups(
+    rows: Sequence[Any],
+    catalogs: Any,
+    *,
+    event_dates: Mapping[str, datetime],
+    headers: Callable[[list[Any]], Iterable[Any]],
+    min_teams: int = MIN_TEAMS_DEFAULT,
+) -> TopTeamsResult:
+    """Rank the lineups among one set of Meta filters, without their teams or item spread.
 
-    ``rows`` is every roster slot of every matching team (``TournamentService.
-    team_members_for_filters``'s result); order does not matter, they are regrouped by
-    team id here. Only lineups brought by at least ``min_teams`` teams are kept, but every
-    complete team counts toward ``total_teams`` and the trend windows.
+    ``rows`` is one packed row per matching team (``TournamentService.
+    lineup_rows_for_filters``); order does not matter. ``headers`` is asked once for the
+    best team of each ranked lineup (player, standing, tournament). Only lineups brought by
+    at least ``min_teams`` teams are kept, but every complete team counts toward
+    ``total_teams`` and the trend windows.
     """
-    entries = _entries_by_team(rows, catalogs)
-    complete = [e for e in entries.values() if len(e.members) == 6]
-    incomplete = len(entries) - len(complete)
+    lineups: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {}    # roster -> (lineup, slot order)
+    keys: dict[tuple[str, str], str] = {}                              # member_key per (species, item)
+    finish: dict[Any, tuple[int, str]] = {}
+    roster_of: dict[Any, tuple[tuple[str, ...], tuple[str, ...]]] = {}
+    for row in rows:
+        known = lineups.get(row.roster)
+        if known is None:           # most teams repeat another's roster exactly
+            slots = []
+            for packed in row.roster.split(_SLOT):
+                slot, species, item = packed.split(_FIELD)
+                key = keys.get((species, item))
+                if key is None:
+                    key = keys[(species, item)] = member_key(species, item or None, catalogs)
+                slots.append((int(slot), key))
+            ordered = tuple(key for _slot, key in sorted(slots))
+            known = lineups[row.roster] = (tuple(sorted(ordered)), ordered)
+        roster_of[row.team_id] = known
+        finish[row.team_id] = (row.placement, row.tournament_id)
+
+    complete = [team_id for team_id, (lineup, _order) in roster_of.items() if len(lineup) == 6]
+    incomplete = len(roster_of) - len(complete)
     total = len(complete)
     if total == 0:
         return TopTeamsResult(total_teams=0, incomplete_teams=incomplete, teams=())
 
-    newest = max(e.event_date for e in complete)
+    date = {team_id: event_dates[finish[team_id][1]] for team_id in complete}
+    newest = max(date.values())
     window1_start = newest - timedelta(days=TREND_WINDOW_DAYS)
     window2_start = newest - timedelta(days=2 * TREND_WINDOW_DAYS)
-    recent_total = sum(1 for e in complete if window1_start <= e.event_date <= newest)
-    prior_total = sum(1 for e in complete if window2_start <= e.event_date < window1_start)
+    recent_total = sum(1 for d in date.values() if window1_start <= d <= newest)
+    prior_total = sum(1 for d in date.values() if window2_start <= d < window1_start)
     trend_ready = recent_total >= TREND_MIN_SAMPLE and prior_total >= TREND_MIN_SAMPLE
 
-    by_lineup: dict[tuple[str, ...], list[TopTeamEntry]] = defaultdict(list)
-    for e in complete:
-        by_lineup[tuple(sorted(m.key for m in e.members))].append(e)
+    by_lineup: dict[tuple[str, ...], list[Any]] = defaultdict(list)
+    for team_id in complete:
+        by_lineup[roster_of[team_id][0]].append(team_id)
+    ranked = {
+        key: sorted(ids, key=lambda t: (finish[t][0], date[t], str(t)))
+        for key, ids in by_lineup.items() if len(ids) >= min_teams
+    }
+    best_headers = {h.team_id: h for h in headers([ids[0] for ids in ranked.values()])}
 
     groups: list[TopTeam] = []
-    for key, teams in by_lineup.items():
-        if len(teams) < min_teams:
+    for key, ids in ranked.items():
+        header = best_headers.get(ids[0])
+        if header is None:              # deleted by a sync between the two queries
             continue
-        teams = sorted(teams, key=lambda e: (e.placement, e.event_date))
-        best_entry = teams[0]
-        best = BestFinish(placement=best_entry.placement, standing_label=best_entry.standing_label,
-                          tournament_name=best_entry.tournament_name, event_date=best_entry.event_date, player_name=best_entry.player_name)
-        top_cut = sum(1 for e in teams if e.is_top_cut) / len(teams)
+        best = BestFinish(placement=finish[ids[0]][0], standing_label=header.standing_label,
+                          tournament_name=header.tournament_name or header.tournament_id, event_date=date[ids[0]], player_name=header.player_name)
+        top_cut = sum(1 for t in ids if finish[t][0] <= TOP_CUT_PLACEMENT) / len(ids)
         trend = None
         if trend_ready:
-            recent_group = sum(1 for e in teams if window1_start <= e.event_date <= newest)
-            prior_group = sum(1 for e in teams if window2_start <= e.event_date < window1_start)
+            recent_group = sum(1 for t in ids if window1_start <= date[t] <= newest)
+            prior_group = sum(1 for t in ids if window2_start <= date[t] < window1_start)
             trend = (recent_group / recent_total * 100) - (prior_group / prior_total * 100)
         groups.append(TopTeam(
-            key=key, members=tuple(m.key for m in best_entry.members), count=len(teams), share=len(teams) / total,
-            best=best, top_cut=top_cut, trend=trend, teams=tuple(teams), spread=_spread(teams),
+            key=key, members=roster_of[ids[0]][1], count=len(ids), share=len(ids) / total,
+            best=best, top_cut=top_cut, trend=trend, team_ids=tuple(ids),
         ))
 
     groups.sort(key=lambda g: (-g.count, g.best.placement))
     return TopTeamsResult(total_teams=total, incomplete_teams=incomplete, teams=tuple(groups))
+
+
+def with_details(team: TopTeam, rows: Sequence[TopTeamMemberRow], catalogs: Any) -> TopTeam:
+    """``team`` with its teams and item spread, from those teams' full roster rows."""
+    teams = tuple(sorted(_entries_by_team(rows, catalogs).values(), key=lambda e: (e.placement, e.event_date, str(e.team_id))))
+    return replace(team, teams=teams, spread=_spread(teams))
 
 
 def _points_by_key(teams: Sequence[TopTeamEntry]) -> dict[str, Counter]:
@@ -241,7 +281,7 @@ def consensus_paste(team: TopTeam, catalogs: Any) -> str | None:
     its most common stat-point spread. None when no member is in the species catalogue.
 
     Parsing the group's pastes for points is the one part not already folded into
-    ``spread``/``group_teams``: call this only when the text is actually needed (Import,
+    ``spread``/``with_details``: call this only when the text is actually needed (Import,
     Save as rival, Copy), on a worker, and cache the result by the group's key.
     """
     move_counts: dict[str, Counter] = defaultdict(Counter)
@@ -276,5 +316,5 @@ def consensus_paste(team: TopTeam, catalogs: Any) -> str | None:
 __all__ = [
     "MIN_TEAMS_DEFAULT", "TOP_CUT_PLACEMENT", "TREND_MIN_SAMPLE", "TREND_WINDOW_DAYS",
     "BestFinish", "MemberSpread", "TopTeam", "TopTeamEntry", "TopTeamMember", "TopTeamsResult",
-    "consensus_paste", "group_teams", "member_key",
+    "consensus_paste", "group_lineups", "member_key", "with_details",
 ]

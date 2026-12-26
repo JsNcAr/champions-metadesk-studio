@@ -140,14 +140,14 @@ class TestTopTeamsStaleLoads(unittest.TestCase):
         self.assertFalse(self.panel._loading)
 
     def test_a_result_overtaken_by_new_data_is_not_cached(self):
-        with _during("team_members_for_filters", self.store.invalidate):
+        with _during("lineup_rows_for_filters", self.store.invalidate):
             first = self.store.top_teams(catalogs=self.ctx.catalogs)
         self.assertIsNot(self.store.top_teams(catalogs=self.ctx.catalogs), first)
 
     def test_a_result_is_cached_under_the_filters_it_was_queried_with(self):
         before = self.store.filters
         change = lambda: self.store.set_filters(replace(before, placement="1"))
-        with _during("team_members_for_filters", change):
+        with _during("lineup_rows_for_filters", change):
             first = self.store.top_teams(catalogs=self.ctx.catalogs)
         self.store.set_filters(before)
         self.assertIs(self.store.top_teams(catalogs=self.ctx.catalogs), first)

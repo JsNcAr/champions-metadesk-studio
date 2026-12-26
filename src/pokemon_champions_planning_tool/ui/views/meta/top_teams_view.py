@@ -62,9 +62,12 @@ class TopTeamCard(ft.Container):
     """One ranked lineup: usage, best finish, top-cut rate and trend, expanding to the
     item spread per member and the teams that brought it."""
 
-    def __init__(self, team: TopTeam, *, rank: int, catalogs, actions: TopTeamsActions) -> None:
+    def __init__(self, team: TopTeam, *, rank: int, catalogs, actions: TopTeamsActions,
+                 load_details: Callable[[TopTeam, Callable[[TopTeam], None], Callable[[], None]], None]) -> None:
         super().__init__()
         self.team = team
+        self._load_details = load_details
+        self._waiting: list[Callable[[TopTeam], None]] = []     # what to do once the details arrive
         self._catalogs = catalogs
         self._actions = actions
         self._expanded = False
@@ -83,12 +86,12 @@ class TopTeamCard(ft.Container):
         top_cut = StatusChip(f"Top 8: {team.top_cut:.0%}", "info", tooltip="Share of this lineup's teams that placed top 8")
 
         calc_items = [
-            ft.PopupMenuItem(content=ft.Text(f"Damage calc vs {_member_name(key, catalogs)}"), on_click=lambda _e, i=i: actions.calc_vs_member(team, i))
+            ft.PopupMenuItem(content=ft.Text(f"Damage calc vs {_member_name(key, catalogs)}"), on_click=lambda _e, i=i: self.with_team(lambda t: actions.calc_vs_member(t, i)))
             for i, key in enumerate(team.members)
         ]
         menu = ft.PopupMenuButton(icon=ft.Icons.MORE_VERT, tooltip="More actions", items=[
-            *calc_items, ft.PopupMenuItem(), ft.PopupMenuItem(content=ft.Text("Copy as Showdown text"), icon=ft.Icons.CONTENT_COPY, on_click=lambda _e: actions.copy_team(team)),
-            ft.PopupMenuItem(content=ft.Text("Add to plan…"), icon=ft.Icons.ASSIGNMENT_ADD, on_click=lambda _e: actions.add_plan_team(team)),
+            *calc_items, ft.PopupMenuItem(), ft.PopupMenuItem(content=ft.Text("Copy as Showdown text"), icon=ft.Icons.CONTENT_COPY, on_click=lambda _e: self.with_team(actions.copy_team)),
+            ft.PopupMenuItem(content=ft.Text("Add to plan…"), icon=ft.Icons.ASSIGNMENT_ADD, on_click=lambda _e: self.with_team(actions.add_plan_team)),
         ])
         self._chevron = ft.Icon(ft.Icons.EXPAND_MORE, size=IconSize.SM, color=Palette.ON_SURFACE_VARIANT)
 
@@ -100,8 +103,8 @@ class TopTeamCard(ft.Container):
                 best,
                 top_cut,
                 _trend_control(team.trend),
-                ft.IconButton(icon=ft.Icons.DOWNLOAD, icon_size=IconSize.MD, tooltip="Import the most common set", on_click=lambda _e: actions.import_team(team)),
-                ft.IconButton(icon=ft.Icons.SPORTS_MMA_OUTLINED, icon_size=IconSize.MD, tooltip="Save the most common set as a rival preset", on_click=lambda _e: actions.save_rival_team(team)),
+                ft.IconButton(icon=ft.Icons.DOWNLOAD, icon_size=IconSize.MD, tooltip="Import the most common set", on_click=lambda _e: self.with_team(actions.import_team)),
+                ft.IconButton(icon=ft.Icons.SPORTS_MMA_OUTLINED, icon_size=IconSize.MD, tooltip="Save the most common set as a rival preset", on_click=lambda _e: self.with_team(actions.save_rival_team)),
                 menu,
                 self._chevron,
             ]),
@@ -123,17 +126,52 @@ class TopTeamCard(ft.Container):
         if is_mounted(self._header):
             self._header.update()
 
+    def with_team(self, then: Callable[[TopTeam], None]) -> None:
+        """Call ``then`` with the lineup's teams and spread, loading them the first time."""
+        if self.team.teams:
+            then(self.team)
+            return
+        self._waiting.append(then)
+        if len(self._waiting) > 1:
+            return          # already on the way
+
+        def done(team: TopTeam) -> None:
+            waiting, self._waiting = self._waiting, []
+            if not team.teams:
+                failed()    # deleted by a sync; the refresh banner brings the new list
+                return
+            self.team = team
+            for callback in waiting:
+                callback(team)
+
+        def failed() -> None:
+            self._waiting.clear()
+            if self._expanded and self._body is None:
+                self.toggle()       # close it, so opening it again retries
+
+        self._load_details(self.team, done, failed)
+
     def toggle(self) -> None:
         self._expanded = not self._expanded
         self._chevron.name = ft.Icons.EXPAND_LESS if self._expanded else ft.Icons.EXPAND_MORE
-        if self._expanded:
-            if self._body is None:
-                self._body = self._build_body()
+        if not self._expanded:
+            self._column.controls = [self._header]
+        elif self._body is not None:
             self._column.controls = [self._header, self._body]
         else:
-            self._column.controls = [self._header]
+            self._column.controls = [self._header, ft.ProgressBar(bar_height=2, color=Palette.PRIMARY, bgcolor=Palette.OUTLINE_VARIANT)]
         if is_mounted(self):
             self.update()
+        if self._expanded and self._body is None:
+            self.with_team(self._show_body)
+
+    def _show_body(self, _team: TopTeam) -> None:
+        if self._body is None:
+            self._body = self._build_body()
+        if self._expanded:
+            self._column.controls = [self._header, self._body]
+            if is_mounted(self):
+                self.update()
 
     def _build_body(self) -> ft.Control:
         team = self.team
@@ -298,6 +336,14 @@ class TopTeamsPanel(ft.Column):
 
         self.ctx.run_in_background(work, on_done=done, on_error=failed, spinner=self._progress)
 
+    def _load_details(self, team: TopTeam, on_done: Callable[[TopTeam], None], on_failed: Callable[[], None]) -> None:
+        def failed(exc: BaseException) -> None:
+            on_failed()
+            self.ctx.toast(f"Couldn't load those teams: {exc}", "error")
+
+        self.ctx.run_in_background(lambda: self.store.top_team_details(team, catalogs=self.ctx.catalogs),
+                                   on_done=on_done, on_error=failed, spinner=self._progress)
+
     def _render(self) -> None:
         result = self._result
         if result is None:
@@ -314,7 +360,8 @@ class TopTeamsPanel(ft.Column):
             self._update_self()
             return
         shown = result.teams[: self._limit]
-        self._list.controls = [TopTeamCard(team, rank=i + 1, catalogs=self.ctx.catalogs, actions=self._actions) for i, team in enumerate(shown)]
+        self._list.controls = [TopTeamCard(team, rank=i + 1, catalogs=self.ctx.catalogs, actions=self._actions, load_details=self._load_details)
+                                for i, team in enumerate(shown)]
         if len(result.teams) > self._limit:
             remaining = len(result.teams) - self._limit
             self._list.controls.append(

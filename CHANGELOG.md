@@ -18,6 +18,10 @@ for the headings and style.
 - **Calc opponents could load without their tournament set** if picked while the sets were still
   being calculated.
 
+### Performance
+
+- **Tournament sets are ready about twice as fast** on a large tournament database.
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

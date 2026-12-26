@@ -1892,24 +1892,35 @@ class TournamentRepository:
                 out.setdefault(str(cid), []).append((cleaned, int(n)))
         return out
 
+    @staticmethod
+    def _roster_source(battle_format: str | None) -> tuple[str, str, dict[str, Any]]:
+        """(FROM clause, extra condition, parameters) for aggregating every roster row.
+
+        The join order is written out (``CROSS JOIN``, ``NOT INDEXED``): without planner
+        statistics SQLite walks an index over the member table instead, about three times slower.
+        """
+        if battle_format and battle_format != "all":
+            return (
+                "tournaments tr "
+                "CROSS JOIN tournament_teams tt ON tt.tournament_id = tr.tournament_id "
+                "CROSS JOIN tournament_team_members m ON m.tournament_team_id = tt.tournament_team_id",
+                "AND tr.battle_format = :bformat ",
+                {"bformat": battle_format},
+            )
+        return "tournament_team_members m NOT INDEXED", "", {}
+
     def nature_usage_all(self, *, battle_format: str | None = "doubles") -> dict[str, list[tuple[str, int]]]:
         """{base species id: [(nature, count), …] most used first} for every species."""
         from sqlalchemy import text as _text
         from ...domain.stat_calc import normalize_nature
 
-        joins = ""
-        where = ""
-        params: dict[str, Any] = {}
-        if battle_format and battle_format != "all":
-            joins = "JOIN tournament_teams tt ON m.tournament_team_id = tt.tournament_team_id JOIN tournaments tr ON tt.tournament_id = tr.tournament_id "
-            where = "AND tr.battle_format = :bformat "
-            params["bformat"] = battle_format
+        source, where, params = self._roster_source(battle_format)
         rows = self.session.exec(
             _text(
                 "SELECT m.base_canonical_id AS base_cid, m.canonical_id AS cid, LOWER(m.nature) AS nature, COUNT(*) AS n "
-                f"FROM tournament_team_members m {joins}"
+                f"FROM {source} "
                 f"WHERE (m.base_canonical_id != '' OR m.canonical_id != '') AND m.nature IS NOT NULL AND m.nature != '' {where}"
-                "GROUP BY base_cid, cid, LOWER(m.nature) ORDER BY n DESC"
+                "GROUP BY base_cid, cid, LOWER(m.nature) ORDER BY n DESC, base_cid, cid, LOWER(m.nature)"
             ).bindparams(**params)
         ).all()
         totals: dict[str, dict[str, int]] = {}
@@ -1930,19 +1941,13 @@ class TournamentRepository:
         from sqlalchemy import text as _text
         from ...domain.pokemon_identity import clean_roster_field
 
-        joins = ""
-        where = ""
-        params: dict[str, Any] = {}
-        if battle_format and battle_format != "all":
-            joins = "JOIN tournament_teams tt ON m.tournament_team_id = tt.tournament_team_id JOIN tournaments tr ON tt.tournament_id = tr.tournament_id "
-            where = "AND tr.battle_format = :bformat "
-            params["bformat"] = battle_format
+        source, where, params = self._roster_source(battle_format)
         rows = self.session.exec(
             _text(
                 "SELECT m.base_canonical_id AS base_cid, m.canonical_id AS cid, m.item AS item, COUNT(*) AS n "
-                f"FROM tournament_team_members m {joins}"
+                f"FROM {source} "
                 f"WHERE (m.base_canonical_id != '' OR m.canonical_id != '') AND m.item IS NOT NULL AND m.item != '' {where}"
-                "GROUP BY base_cid, cid, m.item ORDER BY n DESC"
+                "GROUP BY base_cid, cid, m.item ORDER BY n DESC, base_cid, cid, m.item"
             ).bindparams(**params)
         ).all()
         out: dict[str, list[tuple[str, int]]] = {}
@@ -1959,19 +1964,13 @@ class TournamentRepository:
         from sqlalchemy import text as _text
         from ...domain.pokemon_identity import clean_roster_field
 
-        joins = ""
-        where = ""
-        params: dict[str, Any] = {}
-        if battle_format and battle_format != "all":
-            joins = "JOIN tournament_teams tt ON m.tournament_team_id = tt.tournament_team_id JOIN tournaments tr ON tt.tournament_id = tr.tournament_id "
-            where = "AND tr.battle_format = :bformat "
-            params["bformat"] = battle_format
+        source, where, params = self._roster_source(battle_format)
         rows = self.session.exec(
             _text(
                 "SELECT m.base_canonical_id AS base_cid, m.canonical_id AS cid, m.ability AS ability, COUNT(*) AS n "
-                f"FROM tournament_team_members m {joins}"
+                f"FROM {source} "
                 f"WHERE (m.base_canonical_id != '' OR m.canonical_id != '') AND m.ability IS NOT NULL AND m.ability != '' {where}"
-                "GROUP BY base_cid, cid, m.ability ORDER BY n DESC"
+                "GROUP BY base_cid, cid, m.ability ORDER BY n DESC, base_cid, cid, m.ability"
             ).bindparams(**params)
         ).all()
         out: dict[str, list[tuple[str, int]]] = {}

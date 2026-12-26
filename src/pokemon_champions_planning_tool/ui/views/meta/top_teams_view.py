@@ -248,6 +248,7 @@ class TopTeamsPanel(ft.Column):
         self._result = None
         self._limit = _PAGE_SIZE
         self._loading = False
+        self._reload_again = False    # asked for while a load was running
 
         self._caption = ft.Text("", theme_style=ft.TextThemeStyle.BODY_SMALL, color=Palette.ON_SURFACE_VARIANT)
         self._progress = ft.ProgressBar(visible=False, bar_height=2, color=Palette.PRIMARY, bgcolor=Palette.OUTLINE_VARIANT)
@@ -263,6 +264,8 @@ class TopTeamsPanel(ft.Column):
         at once, so the skeleton only shows on the very first load — revisiting the tab
         with unchanged filters just quietly refreshes."""
         if self._loading:
+            # One load at a time (grouping is expensive); the running one is now outdated.
+            self._reload_again = True
             return
         self._loading = True
         self._limit = _PAGE_SIZE
@@ -273,13 +276,23 @@ class TopTeamsPanel(ft.Column):
         def work():
             return self.store.top_teams(catalogs=self.ctx.catalogs)
 
-        def done(result) -> None:
+        def superseded() -> bool:
             self._loading = False
+            if not self._reload_again:
+                return False
+            self._reload_again = False
+            self.reload()
+            return True
+
+        def done(result) -> None:
+            if superseded():
+                return
             self._result = result
             self._render()
 
         def failed(exc: BaseException) -> None:
-            self._loading = False
+            if superseded():
+                return
             self._list.controls = [EmptyState(ft.Icons.ERROR_OUTLINE, "Couldn't group tournament teams", str(exc), action_label="Retry", on_action=self.reload)]
             self._update_self()
 

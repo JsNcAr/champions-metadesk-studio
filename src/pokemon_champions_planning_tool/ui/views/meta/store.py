@@ -274,11 +274,13 @@ class MetaStore:
         Mega forms). Cached by the filters, the catalogue in use and ``min_teams``;
         cleared by ``invalidate()`` (a tournament sync) or a new catalogue object (a
         catalogue reload changes ``id(catalogs)`` on its own)."""
-        key = (self.filters, id(catalogs), min_teams)
+        filters, data_version = self.filters, self._data_version
+        key = (filters, id(catalogs), min_teams)
         if self._top_teams_cache is not None and self._top_teams_cache[0] == key:
             return self._top_teams_cache[1]
         with self._sf() as s:
-            rows = TournamentService(s).team_members_for_filters(**self._query_kwargs())
+            rows = TournamentService(s).team_members_for_filters(**self._query_kwargs(filters))
         result = group_teams(rows, catalogs, min_teams=min_teams)
-        self._top_teams_cache = (key, result)
+        if data_version == self._data_version:     # else it was invalidated while being computed
+            self._top_teams_cache = (key, result)
         return result

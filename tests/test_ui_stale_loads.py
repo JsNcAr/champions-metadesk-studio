@@ -8,6 +8,7 @@ from unittest import mock
 from _ui_stubs import StubPage
 from test_ui_meta import _TempDb, _seed
 from pokemon_champions_planning_tool.services.tournament_service import TournamentService
+from pokemon_champions_planning_tool.ui.catalogs import Catalogs
 from pokemon_champions_planning_tool.ui.context import AppContext
 from pokemon_champions_planning_tool.ui.views.meta import MetaStore, MetaView
 
@@ -107,3 +108,46 @@ class TestMetaViewStaleLoads(unittest.TestCase):
         self.jobs.start(1)()
         self.assertFalse(self.view._loading)
         self.assertEqual({r.placement for r in self.view.store.rows}, {1})
+
+
+class TestTopTeamsStaleLoads(unittest.TestCase):
+    def setUp(self):
+        self.db = _TempDb()
+        _seed(self.db)
+        self.ctx = AppContext(StubPage())
+        self.ctx.catalogs = Catalogs.load(self.db.session)
+        self.view = MetaView(self.ctx, MetaStore(self.db.session))
+        self.store = self.view.store
+        self.panel = self.view.top_teams_panel
+        self.jobs = _Jobs()
+        self.ctx.run_in_background = self.jobs
+
+    def tearDown(self):
+        self.db.close()
+
+    def test_a_reload_requested_during_a_load_runs_afterwards(self):
+        self.panel.reload()
+        first_done = self.jobs.start(0)
+        self.store.set_filters(replace(self.store.filters, placement="1"))
+        self.panel.reload()
+        first_done()
+        self.assertFalse(self.panel.has_result, "the outdated result is not shown")
+        self.assertEqual(len(self.jobs.jobs), 2)
+        self.jobs.start(1)()
+        self.assertTrue(self.panel.has_result)
+        self.assertFalse(self.panel._loading)
+
+    def test_a_result_overtaken_by_new_data_is_not_cached(self):
+        with _during("team_members_for_filters", self.store.invalidate):
+            first = self.store.top_teams(catalogs=self.ctx.catalogs)
+        self.assertIsNot(self.store.top_teams(catalogs=self.ctx.catalogs), first)
+
+    def test_a_result_is_cached_under_the_filters_it_was_queried_with(self):
+        before = self.store.filters
+        change = lambda: self.store.set_filters(replace(before, placement="1"))
+        with _during("team_members_for_filters", change):
+            first = self.store.top_teams(catalogs=self.ctx.catalogs)
+        self.store.set_filters(before)
+        self.assertIs(self.store.top_teams(catalogs=self.ctx.catalogs), first)
+        change()
+        self.assertIsNot(self.store.top_teams(catalogs=self.ctx.catalogs), first)

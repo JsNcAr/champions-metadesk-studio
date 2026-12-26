@@ -14,6 +14,7 @@ for the headings and style.
 
 - **Meta could show results for the wrong filters.** Changing a filter while the list was still
   loading could leave the old teams on screen as if they matched.
+- **Top teams ignored a filter changed while it was loading.** It now recalculates.
 
 ## [0.8.0] - 2026-12-25
 

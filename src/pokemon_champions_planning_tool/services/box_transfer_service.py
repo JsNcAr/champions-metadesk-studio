@@ -366,74 +366,58 @@ def apply_box_import(
     }
 
     for item in items:
-        # Determine planned status
         target_planned = as_planned if as_planned is not None else item.is_planned
-
-        # Resolve Pokemon entity
-        canonical_id = item.canonical_id or format_api_name(item.species) or item.species.lower()
-        official_data = None
-        existing_mon = pokemon_repo.get(canonical_id)
-        if existing_mon is not None and not existing_mon.to_domain().is_stub:
-            official_data = existing_mon.to_domain()
-        else:
-            try:
-                official_data = get_official_stats(item.species) or get_official_stats(canonical_id)
-            except (PokeApiUnavailable, Exception):
-                pass
-
-        if official_data:
-            pokemon_repo.upsert(official_data)
-        else:
-            # Fall back to a placeholder if completely unknown/offline
-            official_data = Pokemon.placeholder(
-                canonical_id=canonical_id,
-                display_name=item.species.title(),
-                species_name=canonical_id,
-            )
-
-        key = (official_data.canonical_id, target_planned)
-        existing_entry = current_entries.get(key)
-
-        if existing_entry is not None:
-            # Merge metadata if needed
-            changed = False
-            new_tags = list(existing_entry.tags)
-            for t in item.tags:
-                if t.lower() not in {existing_t.lower() for existing_t in new_tags}:
-                    new_tags.append(t)
-                    changed = True
-            new_notes = existing_entry.notes
-            if item.notes and item.notes not in existing_entry.notes:
-                new_notes = f"{existing_entry.notes}\n{item.notes}".strip() if existing_entry.notes else item.notes
-                changed = True
-            new_fav = existing_entry.is_favorite or item.is_favorite
-            if new_fav != existing_entry.is_favorite:
-                changed = True
-
-            if changed:
-                box_repo.update_many(
-                    [existing_entry.box_entry_id],
-                    add_tags=item.tags,
-                    is_favorite=new_fav,
-                    notes=new_notes,
-                )
-                report.updated += 1
-            else:
-                report.skipped += 1
-        else:
-            # Create new entry
-            new_entry = BoxEntry(
-                pokemon=official_data,
-                notes=item.notes,
-                tags=item.tags,
-                is_favorite=item.is_favorite,
-                is_planned=target_planned,
-            )
-            if target_planned:
-                box_repo.create_planned_entry(new_entry, allow_placeholder=official_data.is_stub)
-            else:
-                box_repo.upsert_box_entry(new_entry, allow_placeholder=official_data.is_stub)
-            current_entries[key] = new_entry
+        pokemon = _resolve_pokemon(pokemon_repo, item)
+        key = (pokemon.canonical_id, target_planned)
+        existing = current_entries.get(key)
+        if existing is None:
+            current_entries[key] = _add_entry(box_repo, item, pokemon, target_planned)
             report.added += 1
+        elif _merge_into(box_repo, existing, item):
+            report.updated += 1
+        else:
+            report.skipped += 1
 
     return report
+
+
+def _resolve_pokemon(pokemon_repo: PokemonRepository, item: ParsedBoxItem) -> Pokemon:
+    """The stored Pokémon, else PokéAPI's (stored for next time), else a placeholder."""
+    canonical_id = item.canonical_id or format_api_name(item.species) or item.species.lower()
+    official_data = None
+    existing_mon = pokemon_repo.get(canonical_id)
+    if existing_mon is not None and not existing_mon.to_domain().is_stub:
+        official_data = existing_mon.to_domain()
+    else:
+        try:
+            official_data = get_official_stats(item.species) or get_official_stats(canonical_id)
+        except (PokeApiUnavailable, Exception):
+            pass
+
+    if official_data:
+        pokemon_repo.upsert(official_data)
+        return official_data
+    # Completely unknown, or offline
+    return Pokemon.placeholder(canonical_id=canonical_id, display_name=item.species.title(), species_name=canonical_id)
+
+
+def _merge_into(box_repo: BoxRepository, existing: BoxEntry, item: ParsedBoxItem) -> bool:
+    """Add the item's tags, notes and favourite to the entry; False when it has them all."""
+    known = {t.lower() for t in existing.tags}
+    new_tags = any(t.lower() not in known for t in item.tags)
+    new_note = bool(item.notes) and item.notes not in existing.notes
+    notes = existing.notes
+    if new_note:
+        notes = f"{existing.notes}\n{item.notes}".strip() if existing.notes else item.notes
+    favorite = existing.is_favorite or item.is_favorite
+    if not (new_tags or new_note or favorite != existing.is_favorite):
+        return False
+    box_repo.update_many([existing.box_entry_id], add_tags=item.tags, is_favorite=favorite, notes=notes)
+    return True
+
+
+def _add_entry(box_repo: BoxRepository, item: ParsedBoxItem, pokemon: Pokemon, planned: bool) -> BoxEntry:
+    entry = BoxEntry(pokemon=pokemon, notes=item.notes, tags=item.tags, is_favorite=item.is_favorite, is_planned=planned)
+    store = box_repo.create_planned_entry if planned else box_repo.upsert_box_entry
+    store(entry, allow_placeholder=pokemon.is_stub)
+    return entry

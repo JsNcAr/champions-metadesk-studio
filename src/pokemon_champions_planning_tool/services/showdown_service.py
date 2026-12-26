@@ -323,6 +323,63 @@ def _fetch_official(species_name: str, form_key: str | None) -> Pokemon | None:
         return None
 
 
+def _check_legal(parsed: ParsedTeamResult, legal_species: Optional[Iterable[str]]) -> None:
+    """Raise ``ValueError`` naming the species outside ``legal_species``, if it lists any."""
+    legal = {name.lower().strip() for name in legal_species or ()}
+    if not legal:
+        return
+    illegal = [
+        s.species_name for s in parsed.slots[:6]
+        if s.species_name.lower() not in legal
+        and (s.showdown_form_key or "").split("-")[0] not in legal
+        and s.showdown_form_key not in legal
+    ]
+    if illegal:
+        raise ValueError(f"Not in the Champions Pokédex: {', '.join(illegal)}")
+
+
+def _add_to_box(session, slot: ParsedSlot, *, team_name: str, use_planned: bool):
+    """A new box entry for a slot whose species the box lacks."""
+    from ..domain.entities.box_entry import BoxEntry
+    from ..domain.entities.pokemon import Pokemon
+    from ..infrastructure.database.repositories import BoxRepository, PokemonRepository
+
+    pokemon_repo = PokemonRepository(session)
+    record = pokemon_repo.get(slot.showdown_form_key) or pokemon_repo.get(slot.species_name.lower())
+    pokemon = record.to_domain() if record is not None else None
+    if pokemon is None or pokemon.is_stub:
+        # Real data from PokéAPI when reachable; a placeholder (no types, zero
+        # stats) only offline, and it is repaired at the next launch.
+        fetched = _fetch_official(slot.species_name, slot.showdown_form_key)
+        if fetched is not None:
+            pokemon_repo.upsert(fetched)
+            pokemon = fetched
+    if pokemon is None:
+        pokemon = Pokemon.placeholder(slot.showdown_form_key, slot.species_name)
+    entry = BoxEntry(pokemon=pokemon, tags=["imported", team_name], is_planned=use_planned)
+    allow = pokemon.is_stub  # only the offline fallback stores a placeholder, knowingly
+    box_repo = BoxRepository(session)
+    saved = box_repo.create_planned_entry(entry, allow_placeholder=allow) if use_planned else box_repo.upsert_box_entry(entry, allow_placeholder=allow)
+    entry.box_entry_id = saved.box_entry_id
+    return entry
+
+
+def _member_from(slot: ParsedSlot, box_entry_id: UUID, position: int):
+    from ..domain.entities.team_member import TeamMember
+
+    return TeamMember(
+        box_entry_id=box_entry_id,
+        slot_position=position,
+        selected_form=slot.showdown_form_key or "base",
+        item=slot.item_name,
+        ability=slot.ability_name,
+        moveset=[PokemonMove(name=m) for m in slot.moves if m],
+        nature=slot.nature,
+        points=dict(slot.points),
+        tera_type=(slot.tera_type or "").strip().lower() or None,
+    )
+
+
 def commit_team_import(
     session,
     parsed: ParsedTeamResult,
@@ -341,30 +398,16 @@ def commit_team_import(
     Raises ``ValueError`` when the paste is invalid or, if ``legal_species`` is given,
     when a species is outside it.
     """
-    from ..domain.entities.box_entry import BoxEntry
-    from ..domain.entities.pokemon import Pokemon
     from ..domain.entities.team import Team
-    from ..domain.entities.team_member import TeamMember
-    from ..infrastructure.database.repositories import BoxRepository, PokemonRepository, TeamRepository
+    from ..infrastructure.database.repositories import BoxRepository, TeamRepository
 
     if parsed is None or not parsed.is_valid or not parsed.slots:
         raise ValueError("Nothing to import: the paste did not parse into any Pokémon")
 
-    if legal_species is not None:
-        legal = {name.lower().strip() for name in legal_species}
-        if legal:
-            illegal = [
-                s.species_name for s in parsed.slots[:6]
-                if s.species_name.lower() not in legal
-                and (s.showdown_form_key or "").split("-")[0] not in legal
-                and s.showdown_form_key not in legal
-            ]
-            if illegal:
-                raise ValueError(f"Not in the Champions Pokédex: {', '.join(illegal)}")
+    _check_legal(parsed, legal_species)
 
     box_repo = BoxRepository(session)
     team_repo = TeamRepository(session)
-    pokemon_repo = PokemonRepository(session)
 
     name = (team_name or parsed.title or "Imported Team").strip() or "Imported Team"
     team = team_repo.create(Team(name=name))
@@ -383,39 +426,13 @@ def commit_team_import(
             box_entry_id = existing.box_entry_id
             reused.append(slot.species_name)
         else:
-            record = pokemon_repo.get(slot.showdown_form_key) or pokemon_repo.get(slot.species_name.lower())
-            pokemon = record.to_domain() if record is not None else None
-            if pokemon is None or pokemon.is_stub:
-                # Real data from PokéAPI when reachable; a placeholder (no types, zero
-                # stats) only offline, and it is repaired at the next launch.
-                fetched = _fetch_official(slot.species_name, slot.showdown_form_key)
-                if fetched is not None:
-                    pokemon_repo.upsert(fetched)
-                    pokemon = fetched
-            if pokemon is None:
-                pokemon = Pokemon.placeholder(slot.showdown_form_key, slot.species_name)
-            entry = BoxEntry(pokemon=pokemon, tags=["imported", name], is_planned=use_planned)
-            allow = pokemon.is_stub  # only the offline fallback stores a placeholder, knowingly
-            saved = box_repo.create_planned_entry(entry, allow_placeholder=allow) if use_planned else box_repo.upsert_box_entry(entry, allow_placeholder=allow)
-            box_entry_id = saved.box_entry_id
+            entry = _add_to_box(session, slot, team_name=name, use_planned=use_planned)
+            box_entry_id = entry.box_entry_id
             (created_planned if use_planned else created_owned).append(slot.species_name)
             # Later slots may reference the same species.
             by_name[slot.species_name.lower()] = entry
             by_cid[slot.showdown_form_key] = entry
-            entry.box_entry_id = box_entry_id
-
-        member = TeamMember(
-            box_entry_id=box_entry_id,
-            slot_position=index,
-            selected_form=slot.showdown_form_key or "base",
-            item=slot.item_name,
-            ability=slot.ability_name,
-            moveset=[PokemonMove(name=m) for m in slot.moves if m],
-            nature=slot.nature,
-            points=dict(slot.points),
-            tera_type=(slot.tera_type or "").strip().lower() or None,
-        )
-        team_repo.upsert_member(team.team_id, member)
+        team_repo.upsert_member(team.team_id, _member_from(slot, box_entry_id, index))
 
     return ImportedTeam(
         team_id=team.team_id,

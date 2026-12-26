@@ -393,5 +393,11 @@ class TestPokepastProviderNetwork(unittest.TestCase):
                 provider.fetch_by_id("abc123")
 
 
+class TestStrayLines(unittest.TestCase):
+    def test_properties_before_any_species_go_to_the_first_one(self):
+        (slot,) = parse_showdown_text("Ability: Rough Skin\n\nGarchomp\n- Protect").slots
+        self.assertEqual((slot.species_name, slot.ability_name, slot.moves), ("Garchomp", "Rough Skin", ("Protect",)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -138,6 +138,99 @@ def _normalize_showdown_key(raw: str) -> str:
     return raw.strip().lower().replace(" ", "-").replace("'", "")
 
 
+_PREFIXES = ("ability:", "level:", "evs:", "stat points:", "sp:", "ivs:", "tera type:", "shiny:", "nature:")
+
+
+@dataclass
+class _Draft:
+    """The slot being read: its header line, then whatever property and move lines follow.
+
+    Properties met before any header stay on the draft and go to the first species after them.
+    """
+
+    header: str = ""
+    species: Optional[str] = None
+    nickname: Optional[str] = None
+    gender: Optional[str] = None
+    item: Optional[str] = None
+    ability: Optional[str] = None
+    level: int = 50
+    shiny: bool = False
+    tera: Optional[str] = None
+    nature: Optional[str] = None
+    evs: dict[str, int] = field(default_factory=dict)
+    ivs: dict[str, int] = field(default_factory=dict)
+    moves: list[str] = field(default_factory=list)
+
+    def read(self, line: str, warnings: list[str]) -> bool:
+        """Take a property or move line; False when it is neither (a header, then)."""
+        if self.species and line.startswith("- "):    # before a species, a move reads as a header
+            if line[2:].strip():
+                self.moves.append(line[2:].strip())
+            return True
+        ll = line.lower().strip()
+        words = ll.split()
+        if len(words) == 2 and words[1] == "nature" and not ll.startswith(_PREFIXES):
+            self._set_nature(words[0])
+            return True
+        prefix = next((p for p in _PREFIXES if ll.startswith(p)), None)
+        if prefix is None:
+            return False
+        self._property(prefix, line.split(":", 1)[1], line, warnings)
+        return True
+
+    def _property(self, prefix: str, value: str, line: str, warnings: list[str]) -> None:
+        if prefix == "ability:":
+            self.ability = value.strip() or None
+        elif prefix == "level:":
+            try:
+                self.level = int(value.strip())
+            except ValueError:
+                warnings.append(f"Could not parse level from: {line!r}")
+        elif prefix in ("evs:", "stat points:", "sp:"):   # the last two: this app's own display label
+            self.evs = _parse_spread_line(value)
+        elif prefix == "ivs:":
+            self.ivs = _parse_spread_line(value)
+        elif prefix == "tera type:":
+            self.tera = value.strip() or None
+        elif prefix == "shiny:":
+            self.shiny = value.strip().lower() == "yes"
+        else:
+            self._set_nature(value.strip())
+
+    def _set_nature(self, value: str) -> None:
+        canon = normalize_nature(value)
+        self.nature = canon.capitalize() if canon else None
+
+    def finish(self, warnings: list[str]) -> ParsedSlot:
+        label = self.species.strip()
+        points, converted = _points_from_paste(self.evs)
+        if converted:
+            warnings.append(f"{label}: EV spread converted to stat points ({format_points(points) or 'none'})")
+        for problem in validate_points(points):
+            warnings.append(f"{label}: {problem} — clamped")
+        if any(v != 31 for v in self.ivs.values()):
+            warnings.append(f"{label}: IVs ignored — Champions fixes IVs at 31")
+        if self.level != 50:
+            warnings.append(f"{label}: level {self.level} ignored — Champions is level 50")
+        return ParsedSlot(
+            raw_header=self.header,
+            species_name=label,
+            showdown_form_key=_normalize_showdown_key(self.species),
+            nickname=self.nickname,
+            item_name=self.item,
+            ability_name=self.ability,
+            level=self.level,
+            gender=self.gender,
+            shiny=self.shiny,
+            tera_type=self.tera,
+            moves=tuple(self.moves[:4]),
+            points={k: min(MAX_POINTS_PER_STAT, v) for k, v in points.items() if k in STAT_KEYS and v > 0},
+            points_converted=converted,
+            nature=self.nature,
+        )
+
+
 def parse_showdown_text(paste_text: str) -> ParsedTeamResult:
     """Parse raw Showdown-format text into a :class:`ParsedTeamResult`.
 
@@ -154,139 +247,28 @@ def parse_showdown_text(paste_text: str) -> ParsedTeamResult:
     """
     slots: list[ParsedSlot] = []
     warnings: list[str] = []
+    draft = _Draft()
 
-    # State for the current slot being built
-    _header: Optional[str] = None
-    _species_raw: Optional[str] = None
-    _nickname: Optional[str] = None
-    _gender: Optional[str] = None
-    _item: Optional[str] = None
-    _ability: Optional[str] = None
-    _level: int = 50
-    _shiny: bool = False
-    _tera: Optional[str] = None
-    _nature: Optional[str] = None
-    _evs: dict[str, int] = {}
-    _ivs: dict[str, int] = {}
-    _moves: list[str] = []
+    def commit() -> None:
+        nonlocal draft
+        if draft.species:
+            slots.append(draft.finish(warnings))
+            draft = _Draft()
 
-    _NATURE_NAMES = {
-        "hardy", "lonely", "brave", "adamant", "naughty", "bold", "docile",
-        "relaxed", "impish", "lax", "timid", "hasty", "serious", "jolly",
-        "naive", "modest", "mild", "quiet", "bashful", "rash", "calm",
-        "gentle", "sassy", "careful", "quirky",
-    }
-
-    def _is_nature_line(line: str) -> bool:
-        parts = line.strip().lower().split()
-        return len(parts) == 2 and parts[1] == "nature"
-
-    def _is_move_line(line: str) -> bool:
-        return line.startswith("- ")
-
-    def _commit_slot():
-        nonlocal _header, _species_raw, _nickname, _gender, _item
-        nonlocal _ability, _level, _shiny, _tera, _nature, _evs, _ivs, _moves
-        if _species_raw is None:
-            return
-        key = _normalize_showdown_key(_species_raw)
-        species_label = _species_raw.strip()
-        points, converted = _points_from_paste(_evs)
-        if converted:
-            warnings.append(f"{species_label}: EV spread converted to stat points ({format_points(points) or 'none'})")
-        for problem in validate_points(points):
-            warnings.append(f"{species_label}: {problem} — clamped")
-        points = {k: min(MAX_POINTS_PER_STAT, v) for k, v in points.items() if k in STAT_KEYS and v > 0}
-        if any(v != 31 for v in _ivs.values()):
-            warnings.append(f"{species_label}: IVs ignored — Champions fixes IVs at 31")
-        if _level != 50:
-            warnings.append(f"{species_label}: level {_level} ignored — Champions is level 50")
-        slots.append(ParsedSlot(
-            raw_header=_header or "",
-            species_name=_species_raw.strip(),
-            showdown_form_key=key,
-            nickname=_nickname,
-            item_name=_item,
-            ability_name=_ability,
-            level=_level,
-            gender=_gender,
-            shiny=_shiny,
-            tera_type=_tera,
-            moves=tuple(_moves[:4]),
-            points=points,
-            points_converted=converted,
-            nature=_nature,
-        ))
-        # Reset state
-        _header = _species_raw = _nickname = _gender = _item = None
-        _ability = _tera = _nature = None
-        _level = 50
-        _shiny = False
-        _evs = {}
-        _ivs = {}
-        _moves = []
-
-    lines = paste_text.splitlines()
-    for raw_line in lines:
+    for raw_line in paste_text.splitlines():
         line = raw_line.rstrip()
-
-        # Blank line → commit current slot
         if not line.strip():
-            _commit_slot()
+            commit()
             continue
-
-        # Move line
-        if _is_move_line(line) and _species_raw is not None:
-            move_name = line[2:].strip()
-            if move_name:
-                _moves.append(move_name)
+        if draft.read(line, warnings):
             continue
-
-        # Property lines
-        ll = line.lower().strip()
-        if ll.startswith("ability:"):
-            _ability = line.split(":", 1)[1].strip() or None
-            continue
-        if ll.startswith("level:"):
-            try:
-                _level = int(line.split(":", 1)[1].strip())
-            except ValueError:
-                warnings.append(f"Could not parse level from: {line!r}")
-            continue
-        if ll.startswith(("evs:", "stat points:", "sp:")):   # the last two: this app's own display label
-            _evs = _parse_spread_line(line.split(":", 1)[1])
-            continue
-        if ll.startswith("ivs:"):
-            _ivs = _parse_spread_line(line.split(":", 1)[1])
-            continue
-        if ll.startswith("tera type:"):
-            _tera = line.split(":", 1)[1].strip() or None
-            continue
-        if ll.startswith("shiny:"):
-            _shiny = line.split(":", 1)[1].strip().lower() == "yes"
-            continue
-        if ll.startswith("nature:"):
-            canon = normalize_nature(line.split(":", 1)[1].strip())
-            _nature = canon.capitalize() if canon else None
-            continue
-        if _is_nature_line(line):
-            canon = normalize_nature(line.strip().split()[0])
-            _nature = canon.capitalize() if canon else None
-            continue
-
-        # If it is not a known property/move, treat it as a header for a new slot
-        if _species_raw is not None:
-            # A new slot starts before a blank line — commit the previous one
-            _commit_slot()
-
-        _header = line
-        _species_raw, _nickname, _gender, _item = _parse_header(line)
-        if not _species_raw:
+        commit()    # a header without a blank line before it
+        draft.header = line
+        species, draft.nickname, draft.gender, draft.item = _parse_header(line)
+        draft.species = species or None
+        if not species:
             warnings.append(f"Could not parse species from header: {line!r}")
-            _species_raw = None
-
-    # Commit any trailing slot not followed by a blank line
-    _commit_slot()
+    commit()
 
     return ParsedTeamResult(
         title=None,

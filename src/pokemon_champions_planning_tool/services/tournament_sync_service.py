@@ -15,7 +15,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from typing import Any
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from sqlmodel import Session
@@ -53,8 +54,6 @@ from ..infrastructure.providers import (
     PokepastProvider,
     VictoryRoadProvider,
     VRPasteProvider,
-    LimitlessStanding,
-    VRPasteResult,
 )
 from .showdown_service import parse_showdown_text
 from .tournament_service import TournamentService
@@ -120,10 +119,10 @@ _VR_PAGES_PER_RUN = VICTORY_ROAD_PAGES_PER_RUN
 _VR_CALENDAR_STATE_KEY = "victory_road.calendar_checked_at"
 
 
-def _assemble_showdown_from_limitless(standing: LimitlessStanding) -> str:
-    """Assembles Showdown format string from Limitless standing members."""
+def _assemble_showdown(members: Iterable[Any]) -> str:
+    """Showdown text for a team's members, as Limitless standings or a VRPaste list them."""
     lines: list[str] = []
-    for member in standing.members:
+    for member in members:
         header = member.display_name
         if member.item:
             header += f" @ {member.item}"
@@ -142,32 +141,6 @@ def _assemble_showdown_from_limitless(standing: LimitlessStanding) -> str:
                 lines.append(f"- {move}")
 
         lines.append("")  # Blank line separator between mons
-
-    return "\n".join(lines).strip()
-
-
-def _assemble_showdown_from_vrpaste(vr_result: VRPasteResult) -> str:
-    """Assembles Showdown format string from VRPaste members."""
-    lines: list[str] = []
-    for member in vr_result.members:
-        header = member.display_name
-        if member.item:
-            header += f" @ {member.item}"
-        lines.append(header)
-
-        if member.ability:
-            lines.append(f"Ability: {member.ability}")
-
-        lines.append("Level: 50")
-
-        if member.nature:
-            lines.append(f"{member.nature} Nature")
-
-        for move in member.moves:
-            if move:
-                lines.append(f"- {move}")
-
-        lines.append("")
 
     return "\n".join(lines).strip()
 
@@ -355,7 +328,7 @@ def _sync_limitless(
         entries: list[tuple[TournamentTeamRecord, list[TournamentTeamMemberRecord]]] = []
 
         for s in standings_list:
-            showdown_txt = _assemble_showdown_from_limitless(s)
+            showdown_txt = _assemble_showdown(s.members)
             if not showdown_txt:
                 continue
 
@@ -669,7 +642,7 @@ def _sync_victory_road(
             elif st.paste_provider == "vrpaste":
                 try:
                     vr_data = _with_one_retry(lambda paste_id=st.paste_id: vrpaste.fetch_by_id(paste_id))
-                    showdown_text = _assemble_showdown_from_vrpaste(vr_data)
+                    showdown_text = _assemble_showdown(vr_data.members)
                     for m in vr_data.members:
                         members_raw.append((format_api_name(m.display_name), m.display_name))
                 except Exception as exc:

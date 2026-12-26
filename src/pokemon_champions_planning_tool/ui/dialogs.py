@@ -14,6 +14,7 @@ from typing import Literal
 
 import flet as ft
 
+from .tasks import safe_update
 from .theme import Palette
 
 ToastKind = Literal["info", "success", "warning", "error"]
@@ -31,6 +32,33 @@ _TOAST_ICON_COLOR: dict[ToastKind, str] = {
     "warning": Palette.WARNING,
     "error": Palette.ERROR,
 }
+
+
+def close_dialog(page: ft.Page | None, dialog: ft.AlertDialog) -> None:
+    """Close ``dialog``, along with anything stacked on top of it.
+
+    ``pop_dialog`` only closes the topmost one. Test stubs keep their dialogs in a plain
+    ``dialogs`` list instead of ``page._dialogs``.
+    """
+    if page is not None:
+        stack = getattr(getattr(page, "_dialogs", None), "controls", None)
+        if stack is not None:
+            for _ in range(len(stack) + 1):
+                if not (dialog.open and dialog in stack):
+                    break
+                popped = page.pop_dialog()
+                if popped is dialog or popped is None:
+                    break
+        elif hasattr(page, "dialogs"):
+            if dialog in page.dialogs or dialog.open:
+                while page.dialogs:
+                    popped = page.pop_dialog()
+                    if popped is dialog or popped is None:
+                        break
+        elif hasattr(page, "pop_dialog"):
+            page.pop_dialog()
+    dialog.open = False
+    safe_update(dialog)
 
 
 def toast(

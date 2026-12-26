@@ -10,6 +10,7 @@ import flet as ft
 from .....services.box_transfer_service import BoxImportReport, ParsedBoxResult, parse_box_import_text
 from .... import events
 from ....components.banner import InlineBanner
+from ....dialogs import close_dialog
 from ....tasks import is_mounted
 from ....theme import Palette, Space
 
@@ -105,28 +106,7 @@ class BoxImportDialog(ft.AlertDialog):
             self._on_input_changed()
 
     def close(self) -> None:
-        page = getattr(self.ctx, "page", None)
-        if page is not None:
-            if hasattr(page, "_dialogs") and hasattr(page._dialogs, "controls"):
-                if self.open and self in page._dialogs.controls:
-                    for _ in range(len(page._dialogs.controls) + 1):
-                        popped = page.pop_dialog()
-                        if popped is self or popped is None or not self.open:
-                            break
-            elif hasattr(page, "dialogs"):
-                if self in page.dialogs or self.open:
-                    while page.dialogs:
-                        popped = page.pop_dialog()
-                        if popped is self or popped is None:
-                            break
-            elif hasattr(page, "pop_dialog"):
-                page.pop_dialog()
-        self.open = False
-        if is_mounted(self):
-            try:
-                self.update()
-            except Exception:
-                pass
+        close_dialog(getattr(self.ctx, "page", None), self)
 
     def _on_input_changed(self) -> None:
         text = self._input.value or ""

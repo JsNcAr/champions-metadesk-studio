@@ -6,6 +6,7 @@ import flet as ft
 
 from ....components.banner import InlineBanner
 from ....context import AppContext
+from ....dialogs import close_dialog
 from ....tasks import is_mounted, open_url
 from ....theme import Palette, Space
 from ..store import TeamStore
@@ -44,28 +45,7 @@ class ExportDialog(ft.AlertDialog):
         self.actions_alignment = ft.MainAxisAlignment.END
 
     def close(self) -> None:
-        page = getattr(self.ctx, "page", None)
-        if page is not None:
-            if hasattr(page, "_dialogs") and hasattr(page._dialogs, "controls"):
-                if self.open and self in page._dialogs.controls:
-                    for _ in range(len(page._dialogs.controls) + 1):
-                        popped = page.pop_dialog()
-                        if popped is self or popped is None or not self.open:
-                            break
-            elif hasattr(page, "dialogs"):
-                if self in page.dialogs or self.open:
-                    while page.dialogs:
-                        popped = page.pop_dialog()
-                        if popped is self or popped is None:
-                            break
-            elif hasattr(page, "pop_dialog"):
-                page.pop_dialog()
-        self.open = False
-        if is_mounted(self):
-            try:
-                self.update()
-            except Exception:
-                pass
+        close_dialog(getattr(self.ctx, "page", None), self)
 
     def _copy(self) -> None:
         self.ctx.copy_to_clipboard(self._paste)

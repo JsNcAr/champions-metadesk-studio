@@ -14,6 +14,7 @@ from ....components import EmptyState, StatusChip
 from ....components.banner import InlineBanner
 from ....components.pokemon import IdentityRow
 from ....context import AppContext
+from ....dialogs import close_dialog
 from ....tasks import is_mounted
 from ....theme import Palette, Radius, Space
 from ..store import TeamStore
@@ -184,23 +185,7 @@ class ImportDialog(ft.AlertDialog):
                 self._on_done(team_id)
 
     def close(self) -> None:
-        page = getattr(self.ctx, "page", None)
-        if page is not None:
-            if hasattr(page, "_dialogs") and hasattr(page._dialogs, "controls"):
-                for _ in range(len(page._dialogs.controls) + 1):
-                    if not (self in page._dialogs.controls and self.open):
-                        break
-                    popped = page.pop_dialog()
-                    if popped is self:
-                        break
-            elif hasattr(page, "dialogs"):
-                while page.dialogs:
-                    popped = page.pop_dialog()
-                    if popped is self or popped is None:
-                        break
-            elif hasattr(page, "pop_dialog"):
-                page.pop_dialog()
-        self.open = False
+        close_dialog(getattr(self.ctx, "page", None), self)
 
     # -- paste ---------------------------------------------------------------------------------
 

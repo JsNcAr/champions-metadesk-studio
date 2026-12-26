@@ -168,17 +168,17 @@ class GridSection(ft.Column):
             header.append(ft.Container(width=CELL_W, alignment=ft.Alignment.CENTER, content=ft.Column(
                 spacing=0, tight=True, horizontal_alignment=ft.CrossAxisAlignment.CENTER, controls=[
                     species_sprite(rival.species, self.catalogs, size=32),
-                    _label(self._name(rival.species), width=CELL_W),
+                    _label(self.catalogs.display_name(rival.species), width=CELL_W),
                 ])))
         header.append(_label("Answers", width=ANSWERS_W, bold=True, tooltip="How many of theirs this Pokémon answers (Crushed or Mitigated)"))
         rows: list[ft.Control] = [ft.Row(spacing=Space.XS, controls=header)]
         for key, you in mine:
             cells: list[ft.Control] = [ft.Row(width=NAME_W, spacing=Space.XS, controls=[
                 species_sprite(you.species, self.catalogs, size=28),
-                _label(self._name(you.species), width=NAME_W - 34, color=Palette.ON_SURFACE, align=ft.TextAlign.LEFT),
+                _label(self.catalogs.display_name(you.species), width=NAME_W - 34, color=Palette.ON_SURFACE, align=ft.TextAlign.LEFT),
             ])]
             for j, rival in enumerate(opponent):
-                cells.append(self._cell(grid.get((key, j)), key, j, self._name(you.species), self._name(rival.species)))
+                cells.append(self._cell(grid.get((key, j)), key, j, self.catalogs.display_name(you.species), self.catalogs.display_name(rival.species)))
             cells.append(_label(f"{answers.get(key, 0)} / {len(opponent)}", width=ANSWERS_W, bold=True, color=Palette.ON_SURFACE))
             rows.append(ft.Row(spacing=Space.XS, vertical_alignment=ft.CrossAxisAlignment.CENTER, controls=cells))
         footer: list[ft.Control] = [_label("Beaten by · threatens", width=NAME_W, align=ft.TextAlign.LEFT)]
@@ -209,12 +209,6 @@ class GridSection(ft.Column):
         if self._on_pin is None:
             return cell
         return ft.GestureDetector(content=cell, on_secondary_tap=lambda _e: self._on_pin(key, j), data={"pin_cell": (key, j)})
-
-    def _name(self, canonical_id: str | None) -> str:
-        if not canonical_id:
-            return "?"
-        species = self.catalogs.species_for(canonical_id)
-        return species.name if species else canonical_id.replace("-", " ").title()
 
     def _refresh(self) -> None:
         if is_mounted(self):

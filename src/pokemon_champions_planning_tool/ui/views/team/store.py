@@ -125,6 +125,23 @@ class TeamStore:
 
     # -- reading ----------------------------------------------------------------------------
 
+    def _megas_by_species(self, mega_repo: MegaEvolutionRepository, entries: dict) -> dict[str, list]:
+        """The Mega forms of every species among ``entries``, with abilities filled in from
+        the species catalogue where the Mega table has none."""
+        by_species: dict[str, list] = {}
+        for entry in entries.values():
+            species = entry.pokemon.species_name or entry.pokemon.canonical_id
+            if species in by_species:
+                continue
+            megas = mega_repo.list_by_species(species)
+            for mega in megas:
+                if not mega.ability:
+                    known = self.catalogs.species_for(mega.canonical_id)
+                    if known is not None and known.abilities:
+                        mega.ability = known.abilities[0]
+            by_species[species] = megas
+        return by_species
+
     def summary_for(self, team_id: UUID) -> tuple[str, list[SlotModel], TeamSummary]:
         """(name, slots, summary) of any team without touching the active one — for comparison."""
         with self._sf() as s:
@@ -134,20 +151,7 @@ class TeamStore:
             fmt = self.formats.for_team(record.format_id if record else None)
             members = team_repo.get_members(team_id)
             entries = BoxRepository(s).list_entries_by_ids(m.box_entry_id for m in members)
-            mega_repo = MegaEvolutionRepository(s)
-            megas_by_species: dict[str, list] = {}
-            for m in members:
-                entry = entries.get(m.box_entry_id)
-                if entry is not None:
-                    species = entry.pokemon.species_name or entry.pokemon.canonical_id
-                    if species not in megas_by_species:
-                        raw_megas = mega_repo.list_by_species(species)
-                        for rm in raw_megas:
-                            if not rm.ability:
-                                cat_s = self.catalogs.species_for(rm.canonical_id)
-                                if cat_s is not None and cat_s.abilities:
-                                    rm.ability = cat_s.abilities[0]
-                        megas_by_species[species] = raw_megas
+            megas_by_species = self._megas_by_species(MegaEvolutionRepository(s), entries)
         slots = [SlotModel(p) for p in range(1, 7)]
         for m in members:
             entry = entries.get(m.box_entry_id)
@@ -167,7 +171,6 @@ class TeamStore:
         with self._sf() as s:
             team_repo = TeamRepository(s)
             box_repo = BoxRepository(s)
-            mega_repo = MegaEvolutionRepository(s)
             records = team_repo.list_all()
             counts = team_repo.member_counts()
             self.teams = [TeamRow(r.team_id, r.name, counts.get(r.team_id, 0), r.format_id) for r in records]
@@ -180,19 +183,7 @@ class TeamStore:
 
             members = team_repo.get_members(wanted) if wanted else []
             entries = box_repo.list_entries_by_ids(m.box_entry_id for m in members)
-            megas_by_species: dict[str, list] = {}
-            for m in members:
-                entry = entries.get(m.box_entry_id)
-                if entry is not None:
-                    species = entry.pokemon.species_name or entry.pokemon.canonical_id
-                    if species not in megas_by_species:
-                        raw_megas = mega_repo.list_by_species(species)
-                        for rm in raw_megas:
-                            if not rm.ability:
-                                cat_s = self.catalogs.species_for(rm.canonical_id)
-                                if cat_s is not None and cat_s.abilities:
-                                    rm.ability = cat_s.abilities[0]
-                        megas_by_species[species] = raw_megas
+            megas_by_species = self._megas_by_species(MegaEvolutionRepository(s), entries)
 
         self.slots = [SlotModel(p) for p in range(1, 7)]
         for m in members:

@@ -192,7 +192,7 @@ class PlanEditor(ft.Column):
         return chips
 
     def _chip(self, box_id: str, species: str | None, role: str, rank: int | None, *, gone: bool = False) -> ft.Control:
-        name = self._name(species)
+        name = self.catalogs.display_name(species)
         on = rank is not None
         label = f"{name} (not in team)" if gone else name
         tip = (f"{'Lead' if role == 'lead' else 'Back'} pick — click to remove" if on else f"Pick for {'Lead' if role == 'lead' else 'Back'}")
@@ -233,7 +233,7 @@ class PlanEditor(ft.Column):
 
         moves = " / ".join(m for m in p.moves if m)
         build_bits = [b for b in (f"@ {p.item}" if p.item else "", p.ability or "") if b]
-        lines: list[ft.Control] = [ft.Text(self._name(p.species), theme_style=ft.TextThemeStyle.BODY_MEDIUM, weight=ft.FontWeight.W_600, color=Palette.ON_SURFACE)]
+        lines: list[ft.Control] = [ft.Text(self.catalogs.display_name(p.species), theme_style=ft.TextThemeStyle.BODY_MEDIUM, weight=ft.FontWeight.W_600, color=Palette.ON_SURFACE)]
         if build_bits:
             lines.append(field_text(" · ".join(build_bits), "item" if "item" in assumed else "ability"))
         if moves:
@@ -358,12 +358,6 @@ class PlanEditor(ft.Column):
     def _act(self, fn: Callable[[Plan], None]) -> None:
         if self.plan is not None:
             fn(self.plan)
-
-    def _name(self, canonical_id: str | None) -> str:
-        if not canonical_id:
-            return "?"
-        species = self.catalogs.species_for(canonical_id)
-        return species.name if species else canonical_id.replace("-", " ").title()
 
     def _refresh(self) -> None:
         if is_mounted(self):

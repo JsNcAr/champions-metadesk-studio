@@ -18,13 +18,14 @@ from typing import Any
 
 from sqlmodel import Session
 
+from ... import regulations
 from ....domain.damage import CalcPokemon, Field, Side
 from ....domain.damage.ko import DescError
 from ....domain.damage.util import get_final_speed
 from ....domain.damage.state import FieldState as EngineFieldState, Mon
 from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.pokemon_stats import PokemonStats
-from ....domain.formats import BUILTIN_FORMATS, CHAMPIONS_REGULATIONS, DEFAULT_REGULATION, Format, Mechanic
+from ....domain.formats import BUILTIN_FORMATS, Format, Mechanic
 from ....domain.pokemon_identity import clean_roster_field
 from ....domain.species import SpeciesInfo, canonical_id_from_showdown
 from ....domain.stat_calc import MAX_POINTS_PER_STAT, MAX_POINTS_TOTAL, champions_stats, default_points_for_nature, normalize_nature, points_total
@@ -667,22 +668,10 @@ class CalcStore:
         return moves
 
     def latest_regulation(self) -> str:
-        if self._sf is not None:
-            try:
-                with self._sf() as s:
-                    return TournamentRepository(s).get_latest_regulation()
-            except Exception:
-                pass
-        return DEFAULT_REGULATION
+        return regulations.latest_regulation(self._sf)
 
     def available_regulations(self) -> list[str]:
-        if self._sf is not None:
-            try:
-                with self._sf() as s:
-                    return TournamentRepository(s).list_regulations_by_date()
-            except Exception:
-                pass
-        return list(reversed(CHAMPIONS_REGULATIONS))
+        return regulations.available_regulations(self._sf)
 
     def get_usage_map(self, regulation: str | None = None) -> dict[str, int]:
         """Cached {canonical_id: team_count} for the specified regulation (defaults to active sweep_regulation)."""

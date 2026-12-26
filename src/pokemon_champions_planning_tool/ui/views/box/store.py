@@ -22,12 +22,12 @@ from uuid import UUID
 
 from sqlmodel import Session
 
+from ... import regulations
 from ....config import EXPORT_DIR
 from ....domain.entities.box_entry import BoxEntry
 from ....domain.entities.team import Team
 from ....domain.entities.team_member import TeamMember
 from ....domain.entities.pokemon_stats import PokemonStats
-from ....domain.formats import CHAMPIONS_REGULATIONS, DEFAULT_REGULATION
 from ....domain.pokemon_identity import format_display_name
 from ....domain.type_chart import bucket_profile, defensive_profile
 from ....infrastructure.csv.csv_operations import export_box_entries_to_csv
@@ -164,24 +164,10 @@ class BoxStore:
         return self._by_id.get(box_entry_id)
 
     def latest_regulation(self) -> str:
-        if self._sf is not None:
-            try:
-                with self._sf() as s:
-                    from ....infrastructure.database.repositories import TournamentRepository
-                    return TournamentRepository(s).get_latest_regulation()
-            except Exception:
-                pass
-        return DEFAULT_REGULATION
+        return regulations.latest_regulation(self._sf)
 
     def available_regulations(self) -> list[str]:
-        if self._sf is not None:
-            try:
-                with self._sf() as s:
-                    from ....infrastructure.database.repositories import TournamentRepository
-                    return TournamentRepository(s).list_regulations_by_date()
-            except Exception:
-                pass
-        return list(reversed(CHAMPIONS_REGULATIONS))
+        return regulations.available_regulations(self._sf)
 
     def get_usage_map(self, regulation: str = "latest") -> dict[str, int]:
         """Cached {canonical_id: team_count} for the specified regulation."""

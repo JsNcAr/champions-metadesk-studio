@@ -59,6 +59,13 @@ class Catalogs:
         key = resolve_species_key(canonical_id, self.species_by_canonical)
         return self.species_by_canonical.get(key) if key else None
 
+    def display_name(self, canonical_id: str | None) -> str:
+        """The species' name, or one made from its id when the catalogue lacks it."""
+        if not canonical_id:
+            return "?"
+        species = self.species_for(canonical_id)
+        return species.name if species else canonical_id.replace("-", " ").title()
+
     @cached_property
     def _search_pool(self) -> tuple[tuple[str, SpeciesInfo], ...]:
         """(lowercased calculator name, species) for every catalogue entry, built once."""

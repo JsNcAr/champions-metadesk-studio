@@ -60,6 +60,13 @@ path = "src"
 module = "main"
 exclude = ["assets/sprites"]
 
+# Flet 0.86's build template pins the Dart package jni to 1.0.0, but newer releases of these two
+# (Android-only, and still compiled into desktop builds) need a newer jni and fail the build.
+# Drop the pins when moving to a Flet that no longer needs them.
+[tool.flet.flutter.pubspec.dependency_overrides]
+jni_flutter = "1.0.2"
+shared_preferences_android = "2.4.28"
+
 [tool.flet.linux]
 artifact = "champions-metadesk"
 

@@ -3,7 +3,7 @@
 
 set -e
 
-echo "🐳 Building Windows executable using Docker (Wine + Python 3.13)..."
+echo "🐳 Building Windows executable using Docker (Wine + Python 3.14)..."
 
 # Ensure output directory exists
 mkdir -p dist

@@ -1,4 +1,4 @@
-"""Pins the Flet 0.85 APIs the UI relies on.
+"""Pins the Flet APIs the UI relies on.
 
 Flet's API moved a lot between versions (``page.open`` → ``page.show_dialog``,
 ``Dropdown.on_change`` → ``on_select``, ``ElevatedButton`` → ``Button``…). The shell,

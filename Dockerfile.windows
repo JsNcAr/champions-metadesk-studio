@@ -18,15 +18,15 @@ RUN dpkg --add-architecture i386 && \
 # Initialize Wine prefix headlessly
 RUN xvfb-run -a wineboot --init
 
-# Download and unpack Windows Python 3.13 embeddable distribution
+# Download and unpack Windows Python 3.14 embeddable distribution
 WORKDIR /tmp
-RUN wget -q https://www.python.org/ftp/python/3.13.0/python-3.13.0-embed-amd64.zip && \
-    mkdir -p /root/.wine/drive_c/Python313/Lib/site-packages && \
-    unzip -q python-3.13.0-embed-amd64.zip -d /root/.wine/drive_c/Python313 && \
-    rm python-3.13.0-embed-amd64.zip
+RUN wget -q https://www.python.org/ftp/python/3.14.0/python-3.14.0-embed-amd64.zip && \
+    mkdir -p /root/.wine/drive_c/Python314/Lib/site-packages && \
+    unzip -q python-3.14.0-embed-amd64.zip -d /root/.wine/drive_c/Python314 && \
+    rm python-3.14.0-embed-amd64.zip
 
-# Configure python313._pth to include site-packages
-RUN printf "python313.zip\n.\nLib/site-packages\nsite-packages\nimport site\n" > /root/.wine/drive_c/Python313/python313._pth
+# Configure python314._pth to include site-packages
+RUN printf "python314.zip\n.\nLib/site-packages\nsite-packages\nimport site\n" > /root/.wine/drive_c/Python314/python314._pth
 
 # Pre-download pip and basic wheels on Linux to bypass Wine network socket limitations
 WORKDIR /tmp/wheels
@@ -35,12 +35,12 @@ RUN pip install --break-system-packages poetry poetry-plugin-export && \
         --dest /tmp/wheels \
         --only-binary=:all: \
         --platform win_amd64 \
-        --python-version 3.13
+        --python-version 3.14
 
 # Install pip inside Windows Python (offline using pre-downloaded wheels)
 WORKDIR /tmp
 RUN wget -q https://bootstrap.pypa.io/get-pip.py && \
-    xvfb-run -a wine C:\\Python313\\python.exe get-pip.py --no-index --find-links=/tmp/wheels && \
+    xvfb-run -a wine C:\\Python314\\python.exe get-pip.py --no-index --find-links=/tmp/wheels && \
     rm get-pip.py
 
 # Pre-download project dependencies and PyInstaller wheels on Linux
@@ -51,12 +51,12 @@ RUN poetry export -f requirements.txt --output requirements.txt --without-hashes
     python3 -m pip download -r requirements.txt \
         --dest /tmp/wheels \
         --platform win_amd64 \
-        --python-version 3.13 \
+        --python-version 3.14 \
         --only-binary=:all: && \
     python3 -m pip download pyinstaller flet flet-desktop setuptools wheel pefile pywin32-ctypes poetry-core altgraph pyinstaller-hooks-contrib packaging \
         --dest /tmp/wheels \
         --platform win_amd64 \
-        --python-version 3.13 \
+        --python-version 3.14 \
         --only-binary=:all:
 
 # Copy project source code into container working directory
@@ -66,10 +66,10 @@ COPY packaging/ ./packaging/
 COPY src/ ./src/
 
 # Install Windows packages offline inside Wine from pre-downloaded wheels
-RUN xvfb-run -a wine C:\\Python313\\python.exe -m pip install --no-index --find-links=/tmp/wheels pyinstaller flet flet-desktop setuptools wheel altgraph pyinstaller-hooks-contrib pefile pywin32-ctypes -r /tmp/wheels/requirements.txt
+RUN xvfb-run -a wine C:\\Python314\\python.exe -m pip install --no-index --find-links=/tmp/wheels pyinstaller flet flet-desktop setuptools wheel altgraph pyinstaller-hooks-contrib pefile pywin32-ctypes -r /tmp/wheels/requirements.txt
 
 # Build PyInstaller executable inside Wine using script directly
-RUN xvfb-run -a wine C:\\Python313\\Scripts\\pyinstaller.exe pokemon_champions.spec --noconfirm --clean
+RUN xvfb-run -a wine C:\\Python314\\Scripts\\pyinstaller.exe pokemon_champions.spec --noconfirm --clean
 
 # Default entrypoint copies the generated .exe to the mapped output directory
 CMD ["cp", "-f", "dist/ChampionsMetaDeskStudio.exe", "/output/"]

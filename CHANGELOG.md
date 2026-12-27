@@ -10,6 +10,19 @@ for the headings and style.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **Running from source or `pip install` now needs Python 3.14 or newer.** The downloads include
+  their own Python, so nothing changes there.
+
+### Changed
+
+- The downloads now run on Python 3.14 (they ran 3.12), built with Flet 0.86.
+
+### Fixed
+
+- **Sprites could fail to load on Python 3.14** when running from source.
+
 ## [0.9.0] - 2026-12-26
 
 ### Fixed

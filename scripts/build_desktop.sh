@@ -17,7 +17,7 @@ cd "${ROOT}"
 mkdir -p dist
 LOG="dist/build-${TARGET}.log"
 BUILD_NUMBER="${BUILD_NUMBER:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
-FLUTTER_BIN="${HOME}/flutter/3.41.7/bin"
+FLUTTER_BIN="${HOME}/flutter/3.44.2/bin"
 PYTHON="$(command -v python3 || command -v python)"
 
 # Windows pipes default to cp1252, while flet_cli's rich spinner and status lines write

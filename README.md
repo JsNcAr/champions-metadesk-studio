@@ -13,7 +13,7 @@ teams, the live tournament meta and a two-way damage calculator in one app.**
 [![CI](https://github.com/JsNcAr/champions-metadesk-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/JsNcAr/champions-metadesk-studio/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/JsNcAr/champions-metadesk-studio)](https://github.com/JsNcAr/champions-metadesk-studio/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
+![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)
 
 ![The damage calculator as a versus screen: your team and the rival team on one line, the field bar, attacker and defender side by side with their move cards, and every opponent classified against the attacker in the side panel](docs/images/calc.png)
 
@@ -144,7 +144,7 @@ a copy there before a new version upgrades your data, and keeps the newest five.
 
 ## Run from source
 
-Requires Python 3.13 and [Poetry](https://python-poetry.org).
+Requires Python 3.14 and [Poetry](https://python-poetry.org).
 
 ```bash
 poetry install

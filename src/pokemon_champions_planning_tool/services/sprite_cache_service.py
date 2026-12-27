@@ -17,14 +17,13 @@ one-launch delay any newly-discovered sprite already has. See ``_try_fallback_do
 from __future__ import annotations
 
 import atexit
+import contextlib
 import logging
 import os
+import queue
 import threading
-import weakref
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures.thread import _worker
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 from urllib.parse import urlparse
 
 import requests
@@ -48,32 +47,46 @@ def _is_sprite(entry: os.DirEntry) -> bool:
     return entry.is_file() and entry.name.endswith(_SPRITE_SUFFIXES) and entry.stat().st_size > 0
 
 
-class _DaemonThreadPoolExecutor(ThreadPoolExecutor):
-    """ThreadPoolExecutor whose workers are daemon threads so app exit is instant."""
+class _DaemonPool:
+    """A few daemon threads taking jobs off a queue, so closing the app never waits for a
+    download. ``ThreadPoolExecutor`` joins its workers at exit, and making them daemons
+    meant overriding its internals, which change between Python versions."""
 
-    def _adjust_thread_count(self) -> None:
-        if self._idle_semaphore.acquire(timeout=0):
-            return
+    def __init__(self, max_workers: int, thread_name_prefix: str) -> None:
+        self._jobs: queue.SimpleQueue = queue.SimpleQueue()
+        self._max_workers = max_workers
+        self._prefix = thread_name_prefix
+        self._threads: list[threading.Thread] = []
+        self._lock = threading.Lock()
+        self._closed = False
 
-        def weakref_cb(_, q=self._work_queue):
-            q.put(None)
+    def submit(self, fn: Callable, *args: object) -> None:
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("cannot submit after shutdown")
+            self._jobs.put((fn, args))
+            if len(self._threads) < self._max_workers:
+                thread = threading.Thread(target=self._work, name=f"{self._prefix}_{len(self._threads)}", daemon=True)
+                thread.start()
+                self._threads.append(thread)
 
-        num_threads = len(self._threads)
-        if num_threads < self._max_workers:
-            thread_name = f"{self._thread_name_prefix or self}_{num_threads}"
-            t = threading.Thread(
-                name=thread_name,
-                target=_worker,
-                args=(
-                    weakref.ref(self, weakref_cb),
-                    self._work_queue,
-                    self._initializer,
-                    self._initargs,
-                ),
-                daemon=True,
-            )
-            t.start()
-            self._threads.add(t)
+    def _work(self) -> None:
+        while (job := self._jobs.get()) is not None:
+            fn, args = job
+            try:
+                fn(*args)
+            except Exception:  # noqa: BLE001 - one failed job must not stop the thread
+                log.warning("Background job failed", exc_info=True)
+
+    def shutdown(self) -> None:
+        """Drop what hasn't started and let the threads end; doesn't wait for them."""
+        with self._lock:
+            self._closed = True
+            with contextlib.suppress(queue.Empty):
+                while True:
+                    self._jobs.get_nowait()
+            for _ in self._threads:
+                self._jobs.put(None)
 
 
 class SpriteCacheService:
@@ -105,7 +118,7 @@ class SpriteCacheService:
         # even though that fallback's filename differs from what the primary URL implies.
         self._stem_at_start: dict[str, str] = {}
         self._stem_local: dict[str, str] = {}
-        self._executor = _DaemonThreadPoolExecutor(max_workers=2, thread_name_prefix="sprite-cache")
+        self._executor = _DaemonPool(max_workers=2, thread_name_prefix="sprite-cache")
         atexit.register(self.shutdown)
         self._scan_existing()
         self._present_at_start = frozenset(self._known_local)
@@ -115,7 +128,7 @@ class SpriteCacheService:
     def shutdown(self) -> None:
         """Immediately release executor resources and cancel queued futures."""
         try:
-            self._executor.shutdown(wait=False, cancel_futures=True)
+            self._executor.shutdown()
         except Exception:
             pass
 

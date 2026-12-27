@@ -40,7 +40,7 @@ name, app ID (`io.metadesk.champ`) and icon, one bundle to sign, and no client u
 first launch. It reads `[tool.flet]` in `pyproject.toml`: the app folder is `src/` (`src/main.py` starts
 the app) and the icons are `src/assets/icon.png`, `icon_windows.ico` and `icon_macos.icns`, written by
 `scripts/build_icons.py`. Each OS builds on itself (no cross-compiling). The first build downloads
-Flutter 3.41.7 (about 2 GB) into `~/flutter`.
+Flutter 3.44.2 (about 2 GB) into `~/flutter`.
 
 ### Linux (tested on openSUSE; apt and dnf work too)
 
@@ -91,7 +91,7 @@ built app's host provides), and whether the dock shows the crimson tile.
 To build a standalone executable directly on your development machine:
 
 ### Prerequisites
-* Python `>=3.13,<3.16`
+* Python `>=3.14,<3.16`
 * [Poetry](https://python-poetry.org/) package manager
 
 ### Build Commands

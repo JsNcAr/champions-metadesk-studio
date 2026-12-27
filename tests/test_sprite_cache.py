@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from pokemon_champions_planning_tool.services.sprite_cache_service import SpriteCacheService
+from pokemon_champions_planning_tool.services.sprite_cache_service import _DaemonPool, SpriteCacheService
 
 
 class TestSpriteCacheService(unittest.TestCase):
@@ -210,6 +211,31 @@ class TestSpriteCacheService(unittest.TestCase):
         self.assertEqual(self.service.cache_stats(), (1, 4))
         self.assertEqual(self.service.clear_cache(), 1)
         self.assertEqual(sorted(p.name for p in self.cache_path.iterdir()), [".gitkeep", "empty.png"])
+
+
+class TestDaemonPool(unittest.TestCase):
+    def test_jobs_run_on_daemon_threads_and_a_failing_one_does_not_stop_them(self):
+        pool = _DaemonPool(max_workers=1, thread_name_prefix="t")
+        self.addCleanup(pool.shutdown)
+        done, seen = threading.Event(), []
+        with self.assertLogs(level="WARNING"):
+            pool.submit(int, "not a number")
+            pool.submit(lambda: (seen.append(threading.current_thread().daemon), done.set()))
+            self.assertTrue(done.wait(5))
+        self.assertEqual(seen, [True])
+
+    def test_shutdown_drops_what_is_waiting_and_refuses_more(self):
+        pool = _DaemonPool(max_workers=1, thread_name_prefix="t")
+        started, release, ran = threading.Event(), threading.Event(), []
+        pool.submit(lambda: (started.set(), release.wait(5)))
+        self.assertTrue(started.wait(5))
+        pool.submit(ran.append, 1)
+        pool.shutdown()
+        release.set()
+        pool._threads[0].join(5)
+        self.assertEqual((ran, pool._threads[0].is_alive()), ([], False))
+        with self.assertRaises(RuntimeError):
+            pool.submit(ran.append, 2)
 
 
 if __name__ == "__main__":

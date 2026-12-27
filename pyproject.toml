@@ -8,7 +8,7 @@ authors = [
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE.md"]
-requires-python = ">=3.13,<3.16"
+requires-python = ">=3.14,<3.16"
 keywords = ["pokemon", "vgc", "pokemon-champions", "damage-calculator", "team-builder", "flet"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -19,15 +19,15 @@ classifiers = [
     "Intended Audience :: End Users/Desktop",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Games/Entertainment",
 ]
 dependencies = [
     "requests (>=2.34.2,<3.0.0)",
-    "pydantic (>=2.13.4,<3.0.0)",
+    "pydantic (>=2.14.4,<3.0.0)",
     "sqlmodel (>=0.0.39,<0.0.40)",
-    "flet (>=0.85.3,<0.86.0)",
-    "flet-desktop (>=0.85.3,<0.86.0)"
+    "flet (>=0.86.5,<0.87.0)",
+    "flet-desktop (>=0.86.5,<0.87.0)"
 ]
 
 [project.urls]
@@ -59,6 +59,13 @@ copyright = "© 2026 Jason Arias · MIT License"
 path = "src"
 module = "main"
 exclude = ["assets/sprites"]
+
+# Flet 0.86's build template pins the Dart package jni to 1.0.0, but newer releases of these two
+# (Android-only, and still compiled into desktop builds) need a newer jni and fail the build.
+# Drop the pins when moving to a Flet that no longer needs them.
+[tool.flet.flutter.pubspec.dependency_overrides]
+jni_flutter = "1.0.2"
+shared_preferences_android = "2.4.28"
 
 [tool.flet.linux]
 artifact = "champions-metadesk"
